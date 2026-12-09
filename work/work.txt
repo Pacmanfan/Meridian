@@ -8,3 +8,4 @@ WORK-000003 | completed | Live E*TRADE sandbox verification: retry HTML 404 page
 WORK-000004 | completed | PostgreSQL database (D-01 approved) and the disk budget | completed/WORK-000004-postgresql-database-d-01-approved-and-th.md | MER-DATA-012, MER-ACQ-014, MER-SEC-002 | VER-000004
 WORK-000005 | completed | Keyless public sources: CFTC COT, BLS, OpenFIGI and the warehouse | completed/WORK-000005-keyless-public-sources-cftc-cot-bls-open.md | MER-ACQ-015, MER-ACQ-016, MER-ACQ-017, MER-ACQ-018, MER-ACQ-019 | VER-000005
 WORK-000006 | completed | SEC EDGAR company data: filings and XBRL facts, point in time | completed/WORK-000006-sec-edgar-company-data-filings-and-xbrl.md | MER-ACQ-020, MER-ACQ-019 | VER-000006
+WORK-000007 | completed | SEC and BLS verified live; estimated SEC availability is not a guaranteed bound | completed/WORK-000007-sec-and-bls-verified-live-estimated-sec.md | MER-ACQ-020, MER-ACQ-017 | VER-000007

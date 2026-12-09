@@ -6,8 +6,12 @@
 * Company facts: every XBRL fact of the filer's financial statements, one per
   filing that reported it, so original values and restatements are both kept.
   A fact is available from its filing's acceptance time (basis ``published``);
-  when that is not known, from 22:00 US Eastern of its filing date, the latest
-  acceptance time EDGAR gives that date (basis ``estimated``).
+  when that is not known, from 22:00 US Eastern of its filing date (basis
+  ``estimated``). That is the end of EDGAR's normal filing day, not a guaranteed
+  bound: in the first live pull (Apple, Microsoft; 6,851 filings) 55 filings —
+  paper filings, SEC notices and three Form 4s, none with XBRL — were accepted
+  later than it, up to 112 days. Every one of the 58,662 facts had a published
+  acceptance time.
 
 Before any request two things are needed from the user (MER-ACQ-020, MER-ACQ-019):
 the declared User-Agent the SEC requires — the user's or their organisation's
@@ -102,7 +106,9 @@ def check_user_agent(value: str | None) -> str:
 
 
 def late_acceptance(filed: date) -> str:
-    """22:00 US Eastern of a filing date: no filing with that date was accepted later."""
+    """22:00 US Eastern of a filing date: the end of EDGAR's normal filing day.
+    Electronic financial filings are accepted by then; paper filings, SEC notices
+    and some Section 16 filings can be accepted later (see the module note)."""
     return iso_utc(datetime.combine(filed, time(22, 0), tzinfo=EASTERN).timestamp())
 
 

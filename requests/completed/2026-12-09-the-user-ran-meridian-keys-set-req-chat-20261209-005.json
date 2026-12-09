@@ -1,0 +1,96 @@
+{
+  "request_id": "REQ-CHAT-20261209-005",
+  "source": "chat",
+  "type": "BUG",
+  "priority": "NORMAL",
+  "created": "2026-12-09T13:35:16-05:00",
+  "created_utc": "2026-12-09T18:35:16+00:00",
+  "id_date": "2026-12-09",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "The user ran: meridian keys set sec; meridian terms accept sec; meridian sec pull AAPL MSFT -> status succeeded, requests 8, companies 2, filings_received 6851, filings_added 6851, facts_received 58662, facts_added 58662, issues []",
+  "file": "requests/inbox/2026-12-09-the-user-ran-meridian-keys-set-req-chat-20261209-005.md",
+  "attachments": [],
+  "context": "Follow-up of REQ-CHAT-20261209-004. The user ran the first live SEC pull (AAPL, MSFT: 8 requests, 6,851 filings, 58,662 facts, all with published acceptance times). Checking the stored filings showed 55 of 6,851 accepted after 22:00 US Eastern of their filing date (paper filings, SEC notices, three Form 4s; none XBRL), so the requirement/ADR/README claim that the estimated availability is never too early is incorrect. Record the live verification, correct the claim, mark A-4 decided.",
+  "text_sha256": "6dcfcf768b86342ddd1e589808e49ff77a389e6516987601b176092b53804515",
+  "classification": {
+    "proposed_type": "BUG",
+    "proposed_source": "override",
+    "normalized_type": "BUG",
+    "heuristic_type": "INVESTIGATION",
+    "final_type": "BUG",
+    "confidence": "low",
+    "validation": "PASS",
+    "classifier_reason": "override BUG accepted (text alone suggests INVESTIGATION: no classifiable statement; recorded for investigation)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 0,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000007"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-09T18:36:41.919371+00:00",
+    "by": "agent-dev-20261208223941-320244",
+    "gates": [
+      {
+        "work": "WORK-000007",
+        "at": "2026-12-09T18:36:36.110296+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "01126b0850960ef30a6ad5074aae2ec56b83958d9a73fdcb0946cbffc76415fc",
+        "test_runs": [
+          "20261209T133601-2747241"
+        ]
+      }
+    ]
+  }
+}

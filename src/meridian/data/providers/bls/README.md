@@ -5,6 +5,11 @@ productivity and any other BLS series by its identifier. Decision record:
 [ADR-000206](../../../../../docs/decisions/ADR-000206-keyless-public-sources-and-the-warehouse.md);
 requirements MER-ACQ-017 and MER-ACQ-019.
 
+**Status:** verified live on 2026-12-09. The user accepted the terms and ran `meridian bls pull`:
+one version 1 request returned the 7 starter series for 2017–2026, 750 observations. October 2025
+is stored as BLS's `-` marker with its footnote ("Data unavailable due to the 2025 lapse in
+appropriations") for CPI, core CPI and the unemployment rate.
+
 ## Before the first run: the terms
 
 BLS's terms (https://www.bls.gov/bls/blsterms.htm) say "Access to or use of BLS.gov services or its

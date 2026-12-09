@@ -48,8 +48,12 @@ everything.
    append-only with the same "add only what differs from the latest row" rule as ADR-000206.
 4. **Point in time.** A fact is available from its filing's acceptance time (`published`),
    joined by accession number. When that is unknown (a filing missing from the stored history),
-   it is available from 22:00 US Eastern of the filing date (`estimated`): no filing with that
-   date was accepted later, so the estimate is never too early. `meridian sec facts --as-of`
+   it is available from 22:00 US Eastern of the filing date (`estimated`), the end of EDGAR's
+   normal filing day. *Amended 2026-12-09 (REQ-CHAT-20261209-005):* this was first described as
+   never too early. The first live pull showed it is not a guaranteed bound: 55 of 6,851 Apple
+   and Microsoft filings were accepted later, up to 112 days (paper filings, SEC notices and
+   three Form 4s, none with XBRL). All 58,662 facts of that pull had a published acceptance
+   time, so the estimate is a rare fallback, and research should prefer `published` rows. `meridian sec facts --as-of`
    shows, per period, the value public at that time, the first reported value and how many filings
    reported it.
 5. **Every value kept.** Facts are keyed by filer, concept, unit, period and filing. Repeated
@@ -70,7 +74,10 @@ everything.
   command, for example 50 filers in about 150 requests (half a minute at 5 a second).
 * Point-in-time fundamentals are available from about 2009, the XBRL era. Earlier and
   non-standard (extension or segment) data need the Financial Statement and Notes data sets later.
-* The `estimated` availability is conservative, but research should prefer `published` rows.
+* The `estimated` availability is not a guaranteed bound (see decision 4), so research should
+  prefer `published` rows.
+* Verified live on 2026-12-09, after the user stored the User-Agent (A-4) and accepted the SEC
+  terms: 8 requests for Apple and Microsoft, 6,851 filings, 58,662 facts, no validation issue.
 
 ## Rejected
 

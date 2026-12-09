@@ -4,8 +4,8 @@ Company filings and XBRL financial-statement facts from the SEC's data.sec.gov A
 record: [ADR-000207](../../../../../docs/decisions/ADR-000207-sec-edgar-company-data.md);
 requirements MER-ACQ-019 and MER-ACQ-020.
 
-**Status:** built and tested against simulated SEC answers, shaped on real responses recorded on
-2026-12-09. Not yet run live: it needs the two steps below.
+**Status:** verified live on 2026-12-09. The user's first pull, `meridian sec pull AAPL MSFT`, made 8
+requests and stored 6,851 filings and 58,662 facts, every fact with a published acceptance time.
 
 ## Before the first run
 
@@ -52,7 +52,9 @@ with a hyphen, so `BRK.B` is looked up as `BRK-B` and the job notes it.
 * `fact`: every XBRL fact, one row per concept, unit, period and **filing**. A value restated in
   a later 10-K/A or 10-K is a new row; the original stays. `available_at` is the acceptance time
   of the filing (`published`). When that is unknown it is 22:00 US Eastern of the filing date
-  (`estimated`), the latest time EDGAR accepts a filing for that date. If one filing gives a
+  (`estimated`), the end of EDGAR's normal filing day. That is not a guaranteed bound: in the first
+  live pull, 55 of 6,851 filings were accepted later (paper filings, SEC notices and three Form 4s;
+  none with XBRL), so research should prefer `published` rows. If one filing gives a
   fact several values, each is kept (`value_rank`) and the job reports it. The SEC's `frame` field
   is not stored, because the SEC moves it to the latest filing; the raw answer keeps it.
 * `concept`: labels and descriptions of the XBRL concepts.

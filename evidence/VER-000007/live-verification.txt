@@ -1,0 +1,35 @@
+First live SEC EDGAR and BLS pulls, 2026-12-09, run by the user in their terminal and checked by
+the agent against the live Meridian database (PostgreSQL 18.7, schema revision 0004).
+
+User actions: meridian keys set sec (User-Agent stored in the desktop keyring; its value is not
+recorded here), meridian terms accept sec, meridian terms accept bls.
+
+1. SEC: meridian sec pull AAPL MSFT
+   job acq_567d08d136344ed2acc88e8734da5f08 succeeded in 5 s: 8 requests (ticker list, 2 x
+   submissions, history pages, 2 x company facts), 0 retries, 0 throttled, no validation issue.
+   Stored: 2 filers (Apple Inc. CIK 320193 FYE 0925; MICROSOFT CORP CIK 789019 FYE 0630),
+   6,851 filings, 58,662 facts (Apple 25,604, periods to 2026-11; Microsoft 33,058, to 2026-10).
+   Checks:
+   - every filing has an acceptance time; every fact's filing date equals its filing's date;
+   - all 58,662 facts available_basis = published (none estimated), no value_rank > 0;
+   - Apple FY2023 10-K 0000320193-23-000106: filing date 2023-11-03, accepted 2023-11-02 22:08Z
+     (18:08 ET, the evening before), as recorded in the research;
+   - 164 filings were accepted on the evening before their filing date (the 17:30 ET rule);
+   - 55 filings were accepted after 22:00 ET of their filing date, 1 to 112 days later: 26 NO ACT
+     letters, 13 11-K and 3 11-K/A (paper, accession 9999999997-), 7 ARS, 3 EFFECT notices
+     (00:15 ET next day), 3 Form 4 (two at 22:02/22:05 ET, one accepted on a Sunday three days
+     after its filing date). None is an XBRL filing. Consequence: the 22:00 ET estimate is not a
+     guaranteed bound (MER-ACQ-020 and ADR-000207 corrected).
+   - meridian sec facts AAPL RevenueFromContractWithCustomerExcludingAssessedTax: FY2026
+     478,834,000,000 available from 2026-11-03 13:05Z (10-K); quarterly and year-to-date periods
+     listed separately.
+
+2. BLS: meridian bls pull
+   job acq_a4cef902e3414119b2325e240b3681d7 succeeded: API v1 (no key), 1 request, 7 series,
+   750 observations, 2017-2026. Latest values: LNS14000000 2026-M11 4.0, 2026-M10 4.1;
+   CES0000000001 2026-M11 159209; CES0500000003 2026-M11 38.10; CUSR0000SA0 2026-M10 337.476;
+   CUSR0000SA0L1E 2026-M10 339.900; WPSFD4 2026-M10 160.254; PRS85006092 2026-Q03 4.9.
+   2025-M10 has no value in CUSR0000SA0, CUSR0000SA0L1E and LNS14000000: stored as marker "-"
+   with BLS's footnote "Data unavailable due to the 2025 lapse in appropriations" (codes X / 9).
+
+3. Disk: 0.4 GiB used of the 50 GiB budget; 151.3 GiB free against the 75 GiB floor.
