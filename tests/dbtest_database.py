@@ -20,7 +20,8 @@ SMOKE_TEST = ROOT / "docs" / "architecture" / "schema" / "schema-smoke-test.sql"
 SERVER: ThrowawayServer | None = None
 TABLES_IN_0001 = 41
 TABLES_IN_0003 = 4  # macro.series, macro.observation, mkt.cot_report, ref.figi_observation
-HEAD = "0003"
+TABLES_IN_0004 = 4  # edgar.company_observation, edgar.filing, edgar.fact, edgar.concept
+HEAD = "0004"
 
 
 def setUpModule():
@@ -92,9 +93,9 @@ class DatabaseSetupTest(unittest.TestCase):
         with self.db.connect("owner") as conn:
             tables = conn.execute(
                 "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
-                "WHERE n.nspname IN ('sec','ops','ingest','ref','mkt','evt','research','macro') "
+                "WHERE n.nspname IN ('sec','ops','ingest','ref','mkt','evt','research','macro','edgar') "
                 "AND c.relkind IN ('r','p') AND NOT c.relispartition").fetchone()[0]
-        self.assertEqual(tables, TABLES_IN_0001 + TABLES_IN_0003)
+        self.assertEqual(tables, TABLES_IN_0001 + TABLES_IN_0003 + TABLES_IN_0004)
         self.assertEqual(self.db.migrate(), {"from": HEAD, "to": HEAD})
 
     def test_size_counts_the_whole_server(self):
@@ -147,6 +148,13 @@ class ApplicationRoleTest(unittest.TestCase):
             "UPDATE macro.series SET title = title WHERE false": "allowed",
             "DELETE FROM macro.series": "refused",
             "CREATE TABLE macro.extra (i int)": "refused",
+            "SELECT count(*) FROM edgar.fact": "allowed",
+            "UPDATE edgar.fact SET value = 0": "refused",
+            "DELETE FROM edgar.filing": "refused",
+            "TRUNCATE edgar.company_observation": "refused",
+            "UPDATE edgar.concept SET label = label WHERE false": "allowed",
+            "UPDATE edgar.concept SET tag = tag WHERE false": "refused",
+            "DELETE FROM edgar.concept": "refused",
         }
         actual = {statement: self.attempt(statement) for statement in expected}
         self.assertEqual(actual, expected)
@@ -171,14 +179,19 @@ class DowngradeTest(unittest.TestCase):
         db, _ = new_database("meridian_roundtrip")
         db.bootstrap()
         db.migrate()
-        self.assertEqual(db.downgrade("0002"), {"from": HEAD, "to": "0002"})
+        self.assertEqual(db.downgrade("0003"), {"from": HEAD, "to": "0003"})
+        with db.connect("owner") as conn:
+            self.assertIsNone(conn.execute("SELECT to_regnamespace('edgar')").fetchone()[0])
+            self.assertIsNotNone(conn.execute("SELECT to_regclass('mkt.cot_report')").fetchone()[0])
+        self.assertEqual(db.downgrade("0002"), {"from": "0003", "to": "0002"})
         with db.connect("owner") as conn:
             self.assertIsNone(conn.execute("SELECT to_regclass('mkt.cot_report')").fetchone()[0])
             self.assertIsNone(conn.execute("SELECT to_regnamespace('macro')").fetchone()[0])
         self.assertEqual(db.downgrade("base"), {"from": "0002", "to": None})
         with db.connect("owner") as conn:
             left = conn.execute("SELECT count(*) FROM pg_namespace WHERE nspname IN "
-                                "('util','sec','ops','ingest','ref','mkt','evt','research','macro')").fetchone()[0]
+                                "('util','sec','ops','ingest','ref','mkt','evt','research','macro','edgar')"
+                                ).fetchone()[0]
         self.assertEqual(left, 0)
         self.assertEqual(db.migrate(), {"from": None, "to": HEAD})
 

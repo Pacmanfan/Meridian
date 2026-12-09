@@ -183,6 +183,40 @@ class PublicSourceCliTest(unittest.TestCase):
         with mock.patch("meridian.interfaces.cli.main.getpass.getpass", return_value="   "):
             self.assertEqual(self.run_cli("keys", "set", "openfigi")[0], 1)
 
+    def test_sec(self):
+        from unittest import mock
+
+        from tests.test_sec_edgar import AGENT, FACTS, MAIN, PAGE, TEN_K_2009, TEN_K_2023, TEN_K_A_2010, \
+            columns, company_facts, submissions
+
+        self.transport.add(MAIN, response(200, submissions(TEN_K_2023)))
+        self.transport.add(PAGE, response(200, columns(TEN_K_A_2010, TEN_K_2009)))
+        self.transport.add(FACTS, response(200, company_facts()))
+        code, out, _ = self.run_cli("sec", "pull", "320193")
+        self.assertEqual(code, 1)
+        self.assertIn("meridian terms accept sec", out)
+        self.run_cli("terms", "accept", "sec")
+        with mock.patch("meridian.interfaces.cli.main.getpass.getpass", return_value=AGENT):
+            code, out, err = self.run_cli("keys", "set", "sec")  # the item defaults to user_agent for sec
+        self.assertEqual(code, 0, err)
+        self.assertIn("contact e-mail", out)
+        self.assertNotIn(AGENT, out)
+        code, out, err = self.run_cli("sec", "pull", "320193")
+        self.assertEqual(code, 0, out + err)
+        code, out, err = self.run_cli("sec", "filings", "AAPL", "--form", "10-K")
+        self.assertEqual(code, 0, err)
+        self.assertIn("Apple Inc.  CIK 320193  AAPL", out)
+        self.assertIn("0000320193-23-000106", out)
+        self.assertIn("accepted 2023-11-02 22:08Z", out)
+        code, out, err = self.run_cli("sec", "facts", "AAPL", "SalesRevenueNet")
+        self.assertEqual(code, 0, err)
+        self.assertIn("2008-09-28..2009-09-26", out)
+        self.assertIn("42,905,000,000", out)
+        self.assertIn("36,537,000,000", out)
+        code, out, _ = self.run_cli("sec", "facts", "AAPL", "SalesRevenueNet", "--as-of", "2010-01-01T00:00:00Z")
+        self.assertNotIn("42,905,000,000", out)
+        self.assertEqual(self.run_cli("sec", "filings", "MSFT")[0], 1)
+
     def test_openfigi_and_summary(self):
         code, out, err = self.run_cli("openfigi", "map", "NOPE")
         self.assertEqual(code, 0, out + err)

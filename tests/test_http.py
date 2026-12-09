@@ -104,5 +104,19 @@ class HttpClientTest(unittest.TestCase):
         self.assertLessEqual(self.clock.now() - start, 901.0)
 
 
+class ContentEncodingTest(unittest.TestCase):
+    def test_gzip_bodies_are_decoded_and_the_header_dropped(self):
+        import gzip
+
+        from meridian.platform.http import TransportError, decode_content
+
+        headers, body = decode_content({"content-encoding": "gzip", "content-length": "31",
+                                        "content-type": "application/json"}, gzip.compress(b'{"a": 1}'))
+        self.assertEqual((headers, body), ({"content-type": "application/json"}, b'{"a": 1}'))
+        self.assertEqual(decode_content({"content-type": "text/plain"}, b"x"), ({"content-type": "text/plain"}, b"x"))
+        with self.assertRaises(TransportError):  # a damaged answer is retried like a network failure
+            decode_content({"content-encoding": "gzip"}, b"not gzip")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -11,6 +11,7 @@ URL, headers or credentials.
 from __future__ import annotations
 
 import email.utils
+import gzip
 import json
 import random
 import socket
@@ -52,17 +53,30 @@ class Transport(Protocol):
     def send(self, request: HttpRequest, timeout: float) -> HttpResponse: ...
 
 
+def decode_content(headers: dict[str, str], body: bytes) -> tuple[dict[str, str], bytes]:
+    """Undo a gzip ``Content-Encoding`` (asked for with ``Accept-Encoding: gzip``),
+    so callers and the raw archive see the provider's document itself."""
+    if headers.get("content-encoding", "").strip().lower() == "gzip" and body:
+        try:
+            body = gzip.decompress(body)
+        except (OSError, EOFError):
+            raise TransportError("network failure: corrupt gzip body") from None
+        headers = {k: v for k, v in headers.items() if k not in ("content-encoding", "content-length")}
+    return headers, body
+
+
 class UrllibTransport:
     def send(self, request: HttpRequest, timeout: float) -> HttpResponse:
         req = urllib.request.Request(request.url, data=request.body, method=request.method,
                                      headers=request.headers)
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
-                return HttpResponse(resp.status, {k.lower(): v for k, v in resp.headers.items()},
-                                    resp.read())
+                headers, body = decode_content({k.lower(): v for k, v in resp.headers.items()}, resp.read())
+                return HttpResponse(resp.status, headers, body)
         except urllib.error.HTTPError as exc:
             body = exc.read() if exc.fp is not None else b""
-            return HttpResponse(exc.code, {k.lower(): v for k, v in (exc.headers or {}).items()}, body)
+            headers, body = decode_content({k.lower(): v for k, v in (exc.headers or {}).items()}, body)
+            return HttpResponse(exc.code, headers, body)
         except (urllib.error.URLError, socket.timeout, TimeoutError, ConnectionError) as exc:
             reason = getattr(exc, "reason", exc)
             raise TransportError(f"network failure: {type(reason).__name__}") from None

@@ -16,6 +16,7 @@ from meridian.data.providers.bls.adapter import BlsAdapter
 from meridian.data.providers.cftc.adapter import CftcAdapter
 from meridian.data.providers.etrade.adapter import EtradeAdapter
 from meridian.data.providers.openfigi.adapter import OpenFigiAdapter
+from meridian.data.providers.sec.adapter import SecAdapter, check_user_agent
 from meridian.data.public import PublicContext
 from meridian.data.warehouse import PostgresWarehouse, Warehouse
 from meridian.platform.clock import Clock, SystemClock, iso_utc
@@ -39,7 +40,7 @@ class UnknownProvider(LookupError):
 # Provider keys the user can store with `meridian keys set` (desktop keyring, environment "production").
 # BLS and OpenFIGI are read today; the others are the names their adapters will read (Stage 2-4, A-3).
 PROVIDER_KEYS = {
-    "bls": ("api_key",), "openfigi": ("api_key",), "fred": ("api_key",), "bea": ("api_key",),
+    "sec": ("user_agent",), "bls": ("api_key",), "openfigi": ("api_key",), "fred": ("api_key",), "bea": ("api_key",),
     "tiingo": ("api_key",), "alpaca": ("key_id", "secret_key"), "alphavantage": ("api_key",),
     "finra": ("client_id", "client_secret"),
 }
@@ -73,6 +74,7 @@ class AcquisitionService:
             "cftc": CftcAdapter(public),
             "bls": BlsAdapter(public),
             "openfigi": OpenFigiAdapter(public),
+            "sec": SecAdapter(public),
         }
 
     def warehouse(self) -> Warehouse:
@@ -186,6 +188,16 @@ class AcquisitionService:
     def figi_show(self, ticker: str, exch_code: str = "US") -> list[dict]:
         return self._public("openfigi", OpenFigiAdapter).show(ticker, exch_code)
 
+    def sec_pull(self, identifiers: list[str], facts: bool = True, all_pages: bool | None = None) -> dict:
+        return self._public("sec", SecAdapter).pull(identifiers, facts, all_pages).to_dict()
+
+    def sec_filings(self, identifier: str, form: str | None = None, limit: int = 20) -> tuple[dict | None, list]:
+        return self._public("sec", SecAdapter).filings(identifier, form, limit)
+
+    def sec_facts(self, identifier: str, tag: str, taxonomy: str = "us-gaap", unit: str = "USD",
+                  as_of: str | None = None, limit: int = 20) -> tuple[dict | None, list]:
+        return self._public("sec", SecAdapter).facts(identifier, tag, taxonomy, unit, as_of, limit)
+
     def data_summary(self) -> dict:
         return self.warehouse().summary()
 
@@ -201,7 +213,9 @@ class AcquisitionService:
             raise UnsupportedOperation(f"unknown key {provider}/{item}; known: "
                                        + ", ".join(f"{p}/{i}" for p, items in PROVIDER_KEYS.items() for i in items))
         value = value.strip()
-        if not value or any(c.isspace() for c in value) or len(value) > 512:
+        if (provider, item) == ("sec", "user_agent"):  # not a secret but personal data: kept out of files
+            check_user_agent(value)
+        elif not value or any(c.isspace() for c in value) or len(value) > 512:
             raise ValueError("the key is empty, contains spaces or is too long")
         self.secrets.set(SecretRef(provider, "production", item), value)
         return {"provider": provider, "item": item, "stored": True}

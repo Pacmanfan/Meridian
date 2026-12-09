@@ -1,0 +1,43 @@
+{
+ "work": "WORK-000006",
+ "runs": [
+  {
+   "at": "2026-12-09T17:51:21.989494+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000006",
+   "request": "2026-12-09-i-aprrove-a-1-a-2-examine-my-d-req-chat-20261209-004.md",
+   "request_id": "REQ-CHAT-20261209-004",
+   "request_fingerprint": "05f1799e72707f8b1f0fa8a4eccd86e77e61008248c7589aca269f0059ad3044",
+   "request_code_paths": [
+    "src/meridian/data/providers/sec/__init__.py",
+    "src/meridian/data/providers/sec/adapter.py",
+    "src/meridian/data/service.py",
+    "src/meridian/data/warehouse.py",
+    "src/meridian/interfaces/cli/main.py",
+    "src/meridian/migrations/versions/0004_sec_edgar.py",
+    "src/meridian/migrations/versions/0004_sec_edgar.sql",
+    "src/meridian/platform/http.py",
+    "tests/dbtest_database.py",
+    "tests/dbtest_warehouse.py",
+    "tests/fakes.py",
+    "tests/test_cli.py",
+    "tests/test_etrade_snapshot.py",
+    "tests/test_http.py",
+    "tests/test_public_sources.py",
+    "tests/test_sec_edgar.py"
+   ],
+   "test_runs": [
+    "20261209T125101-2630719"
+   ],
+   "evidence": [
+    "VER-000006"
+   ],
+   "head": "3fbff82be7c762a7e778d0b688c597c065d8659b",
+   "agent_id": "agent-dev-20261208223941-320244",
+   "fails": [],
+   "warns": [],
+   "passes": 14
+  }
+ ]
+}

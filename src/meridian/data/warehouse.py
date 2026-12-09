@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from typing import Iterable, Protocol
 
@@ -66,6 +66,19 @@ class Warehouse(Protocol):
 
     def latest_cot_date(self, report_type: str, variant: str) -> date | None: ...
 
+    def add_company_observation(self, record: dict, *, observed_at: str, job_id: str,
+                                raw_address: str | None) -> int: ...
+
+    def add_filings(self, rows: Iterable[dict], *, observed_at: str, job_id: str,
+                    raw_address: str | None) -> int: ...
+
+    def add_facts(self, rows: Iterable[dict], *, observed_at: str, job_id: str,
+                  raw_address: str | None) -> int: ...
+
+    def add_concepts(self, rows: Iterable[dict]) -> int: ...
+
+    def filing_acceptance(self, cik: int) -> dict[str, str]: ...
+
 
 _OBSERVATION_INSERT = """
 INSERT INTO macro.observation (series_id, period_code, period_start, value, value_marker, vintage_start,
@@ -108,6 +121,54 @@ VALUES (%(query_id_type)s, %(query_id_value)s, %(query_exch_code)s, %(result_ind
   %(security_type2)s, %(market_sector)s, %(security_description)s, %(warning)s, %(snapshot_hash)s,
   %(observed_at)s, %(raw_address)s, %(job_id)s)
 """
+
+_COMPANY_INSERT = """
+INSERT INTO edgar.company_observation (cik, name, entity_type, sic, sic_description, category, fiscal_year_end,
+  state_of_incorporation, tickers, exchanges, former_names, content_hash, observed_at, raw_address, job_id)
+SELECT %(cik)s, %(name)s::text, %(entity_type)s::text, %(sic)s::text, %(sic_description)s::text,
+  %(category)s::text, %(fiscal_year_end)s::text, %(state_of_incorporation)s::text, %(tickers)s::jsonb,
+  %(exchanges)s::jsonb, %(former_names)s::jsonb, %(content_hash)s, %(observed_at)s::timestamptz,
+  %(raw_address)s::text, %(job_id)s
+WHERE (SELECT c.content_hash FROM edgar.company_observation c WHERE c.cik = %(cik)s
+        ORDER BY c.company_observation_id DESC LIMIT 1) IS DISTINCT FROM %(content_hash)s
+"""
+
+_FILING_INSERT = """
+INSERT INTO edgar.filing (cik, accession_number, form, filing_date, report_date, accepted_at, act, file_number,
+  film_number, items, size_bytes, is_xbrl, is_inline_xbrl, primary_document, primary_doc_description,
+  content_hash, observed_at, raw_address, job_id)
+SELECT %(cik)s, %(accession_number)s, %(form)s, %(filing_date)s::date, %(report_date)s::date,
+  %(accepted_at)s::timestamptz, %(act)s::text, %(file_number)s::text, %(film_number)s::text, %(items)s::text,
+  %(size_bytes)s::bigint, %(is_xbrl)s::boolean, %(is_inline_xbrl)s::boolean, %(primary_document)s::text,
+  %(primary_doc_description)s::text, %(content_hash)s, %(observed_at)s::timestamptz, %(raw_address)s::text,
+  %(job_id)s
+WHERE (SELECT f.content_hash FROM edgar.filing f
+        WHERE f.cik = %(cik)s AND f.accession_number = %(accession_number)s
+        ORDER BY f.filing_id DESC LIMIT 1) IS DISTINCT FROM %(content_hash)s
+"""
+
+_FACT_INSERT = """
+INSERT INTO edgar.fact (cik, taxonomy, tag, unit, period_start, period_end, accession_number, value_rank, value,
+  fiscal_year, fiscal_period, form, filed, available_at, available_basis, content_hash, observed_at, raw_address,
+  job_id)
+SELECT %(cik)s, %(taxonomy)s, %(tag)s, %(unit)s, %(period_start)s::date, %(period_end)s::date,
+  %(accession_number)s, %(value_rank)s, %(value)s::numeric, %(fiscal_year)s::integer, %(fiscal_period)s::text,
+  %(form)s::text, %(filed)s::date, %(available_at)s::timestamptz, %(available_basis)s, %(content_hash)s,
+  %(observed_at)s::timestamptz, %(raw_address)s::text, %(job_id)s
+WHERE (SELECT x.content_hash FROM edgar.fact x
+        WHERE x.cik = %(cik)s AND x.taxonomy = %(taxonomy)s AND x.tag = %(tag)s AND x.unit = %(unit)s
+          AND x.period_end = %(period_end)s::date
+          AND x.period_start IS NOT DISTINCT FROM %(period_start)s::date
+          AND x.accession_number = %(accession_number)s AND x.value_rank = %(value_rank)s
+        ORDER BY x.fact_id DESC LIMIT 1) IS DISTINCT FROM %(content_hash)s
+"""
+
+_FACT_CONTENT = ("value", "fiscal_year", "fiscal_period", "form", "filed", "available_at", "available_basis")
+_FILING_FIELDS = ("cik", "accession_number", "form", "filing_date", "report_date", "accepted_at", "act",
+                  "file_number", "film_number", "items", "size_bytes", "is_xbrl", "is_inline_xbrl",
+                  "primary_document", "primary_doc_description")
+_COMPANY_FIELDS = ("cik", "name", "entity_type", "sic", "sic_description", "category", "fiscal_year_end",
+                   "state_of_incorporation")
 
 FIGI_FIELDS = ("figi", "composite_figi", "share_class_figi", "ticker", "exch_code", "name", "security_type",
                "security_type2", "market_sector", "security_description")
@@ -193,6 +254,49 @@ class PostgresWarehouse:
                     cur.executemany(_FIGI_INSERT, params)
         return len(params)
 
+    def add_company_observation(self, record, *, observed_at, job_id, raw_address) -> int:
+        from psycopg.types.json import Jsonb
+
+        lists = {k: record.get(k) or [] for k in ("tickers", "exchanges", "former_names")}
+        content = {**{k: record.get(k) for k in _COMPANY_FIELDS}, **lists}
+        params = {**{k: record.get(k) for k in _COMPANY_FIELDS}, **{k: Jsonb(v) for k, v in lists.items()},
+                  "content_hash": content_hash(content), "observed_at": observed_at, "raw_address": raw_address,
+                  "job_id": job_id}
+        return self._insert(_COMPANY_INSERT, [params])
+
+    def add_filings(self, rows, *, observed_at, job_id, raw_address) -> int:
+        params = []
+        for row in rows:
+            fields = {k: row.get(k) for k in _FILING_FIELDS}
+            params.append({**fields, "content_hash": content_hash(fields), "observed_at": observed_at,
+                           "raw_address": raw_address, "job_id": job_id})
+        return self._insert(_FILING_INSERT, params)
+
+    def add_facts(self, rows, *, observed_at, job_id, raw_address) -> int:
+        params = []
+        for row in rows:
+            params.append({**row, "content_hash": content_hash({k: row.get(k) for k in _FACT_CONTENT}),
+                           "observed_at": observed_at, "raw_address": raw_address, "job_id": job_id})
+        return self._insert(_FACT_INSERT, params)
+
+    def add_concepts(self, rows) -> int:
+        params = [{k: row.get(k) for k in ("taxonomy", "tag", "label", "description")} for row in rows]
+        return self._insert(
+            """INSERT INTO edgar.concept (taxonomy, tag, label, description)
+               VALUES (%(taxonomy)s, %(tag)s, %(label)s, %(description)s)
+               ON CONFLICT (taxonomy, tag) DO UPDATE SET label = EXCLUDED.label, description = EXCLUDED.description
+               WHERE (edgar.concept.label, edgar.concept.description)
+                     IS DISTINCT FROM (EXCLUDED.label, EXCLUDED.description)""", params)
+
+    def filing_acceptance(self, cik: int) -> dict[str, str]:
+        """Accession number -> acceptance time (ISO, UTC) of the filer's stored filings."""
+        with self._connect() as conn:
+            rows = conn.execute(
+                """SELECT DISTINCT ON (accession_number) accession_number, accepted_at FROM edgar.filing
+                    WHERE cik = %s ORDER BY accession_number, filing_id DESC""", (cik,)).fetchall()
+        return {accn: accepted.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+                for accn, accepted in rows if accepted is not None}
+
     def _insert(self, sql: str, params: list[dict]) -> int:
         if not params:
             return 0
@@ -265,6 +369,65 @@ class PostgresWarehouse:
                 "AND query_exch_code = %s AND snapshot_hash = %s ORDER BY result_index",
                 (id_type, id_value, exch_code, latest["snapshot_hash"])).fetchall()
 
+    def sec_company(self, identifier: str) -> dict | None:
+        """The latest stored observation of a filer, by CIK or by a ticker it lists."""
+        with self._connect() as conn:
+            conn.row_factory = _dict_rows()
+            if identifier.isdigit():
+                where, arg = "cik = %s", int(identifier)
+            else:
+                where = "cik IN (SELECT cik FROM edgar.company_observation WHERE tickers @> %s::jsonb)"
+                arg = json.dumps([identifier.upper()])
+            return conn.execute(
+                f"""SELECT DISTINCT ON (cik) cik, name, tickers, exchanges, sic, sic_description, category,
+                           fiscal_year_end, observed_at
+                      FROM edgar.company_observation WHERE {where}
+                     ORDER BY cik, company_observation_id DESC LIMIT 1""", (arg,)).fetchone()
+
+    def sec_filings(self, cik: int, form: str | None = None, limit: int = 20) -> list[dict]:
+        with self._connect() as conn:
+            conn.row_factory = _dict_rows()
+            return conn.execute(
+                """SELECT * FROM (SELECT DISTINCT ON (accession_number) accession_number, form, filing_date,
+                                         report_date, accepted_at, primary_document, primary_doc_description
+                                    FROM edgar.filing WHERE cik = %s AND (%s::text IS NULL OR form = %s::text)
+                                   ORDER BY accession_number, filing_id DESC) latest
+                    ORDER BY filing_date DESC, accepted_at DESC NULLS LAST LIMIT %s""",
+                (cik, form, form, limit)).fetchall()
+
+    def sec_facts(self, cik: int, taxonomy: str, tag: str, unit: str, as_of: str | None = None,
+                  limit: int = 20) -> list[dict]:
+        """Per period of one concept: the value known at ``as_of`` (default: now),
+        the value first reported, and how many filings reported the period."""
+        with self._connect() as conn:
+            conn.row_factory = _dict_rows()
+            return conn.execute(
+                """WITH known AS (
+                     SELECT DISTINCT ON (period_start, period_end, accession_number, value_rank) *
+                       FROM edgar.fact
+                      WHERE cik = %(cik)s AND taxonomy = %(taxonomy)s AND tag = %(tag)s AND unit = %(unit)s
+                        AND (%(as_of)s::timestamptz IS NULL OR available_at <= %(as_of)s::timestamptz)
+                      ORDER BY period_start, period_end, accession_number, value_rank, fact_id DESC),
+                   ranked AS (
+                     SELECT known.*,
+                            row_number() OVER (PARTITION BY period_start, period_end
+                                               ORDER BY available_at DESC, accession_number DESC, value_rank) AS newest,
+                            first_value(value) OVER (PARTITION BY period_start, period_end
+                                                     ORDER BY available_at, accession_number, value_rank) AS first_reported
+                       FROM known),
+                   counted AS (
+                     SELECT period_start, period_end, count(DISTINCT accession_number) AS reports
+                       FROM known GROUP BY period_start, period_end)
+                   SELECT r.period_start, r.period_end, r.value, r.first_reported, c.reports, r.form, r.fiscal_year,
+                          r.fiscal_period, r.accession_number, r.filed, r.available_at, r.available_basis
+                     FROM ranked r
+                     JOIN counted c ON c.period_end = r.period_end
+                                   AND c.period_start IS NOT DISTINCT FROM r.period_start
+                    WHERE r.newest = 1
+                    ORDER BY r.period_end DESC, r.period_start DESC NULLS LAST LIMIT %(limit)s""",
+                {"cik": cik, "taxonomy": taxonomy, "tag": tag, "unit": unit, "as_of": as_of,
+                 "limit": limit}).fetchall()
+
     def summary(self) -> dict:
         with self._connect() as conn:
             conn.row_factory = _dict_rows()
@@ -275,7 +438,10 @@ class PostgresWarehouse:
                           (SELECT count(DISTINCT contract_market_code) FROM mkt.cot_report) AS cot_markets,
                           (SELECT min(report_date) FROM mkt.cot_report) AS cot_first,
                           (SELECT max(report_date) FROM mkt.cot_report) AS cot_last,
-                          (SELECT count(*) FROM ref.figi_observation) AS figi_rows""").fetchone()
+                          (SELECT count(*) FROM ref.figi_observation) AS figi_rows,
+                          (SELECT count(DISTINCT cik) FROM edgar.company_observation) AS sec_companies,
+                          (SELECT count(*) FROM edgar.filing) AS sec_filings,
+                          (SELECT count(*) FROM edgar.fact) AS sec_facts""").fetchone()
 
 
 def _dict_rows():

@@ -324,3 +324,82 @@ class FakeWarehouse:
     def summary(self):
         return {"series": len(self.series), "observations": len(self.observations), "cot_rows": len(self.cot),
                 "figi_rows": len(self.figi)}
+
+    # SEC EDGAR, the same rules as PostgresWarehouse
+    def _sec_init(self):
+        if not hasattr(self, "companies"):
+            self.companies, self.filings, self.facts, self.concepts = [], [], [], {}
+
+    def add_company_observation(self, record, *, observed_at, job_id, raw_address):
+        self._sec_init()
+        h = self._hash(record)
+        if [c for c in self.companies if c["cik"] == record["cik"]][-1:] and \
+                [c for c in self.companies if c["cik"] == record["cik"]][-1]["content_hash"] == h:
+            return 0
+        self.companies.append({**record, "content_hash": h, "observed_at": observed_at})
+        return 1
+
+    def add_filings(self, rows, *, observed_at, job_id, raw_address):
+        self._sec_init()
+        added = 0
+        for row in rows:
+            h = self._hash(row)
+            if self._latest(self.filings, ("cik", "accession_number"), {**row, "content_hash": h}) != h:
+                self.filings.append({**row, "content_hash": h, "observed_at": observed_at})
+                added += 1
+        return added
+
+    def add_facts(self, rows, *, observed_at, job_id, raw_address):
+        self._sec_init()
+        added = 0
+        key = ("cik", "taxonomy", "tag", "unit", "period_start", "period_end", "accession_number", "value_rank")
+        for row in rows:
+            h = self._hash({k: row.get(k) for k in ("value", "fiscal_year", "fiscal_period", "form", "filed",
+                                                    "available_at", "available_basis")})
+            if self._latest(self.facts, key, {**row, "content_hash": h}) != h:
+                self.facts.append({**row, "content_hash": h, "observed_at": observed_at, "raw_address": raw_address})
+                added += 1
+        return added
+
+    def add_concepts(self, rows):
+        self._sec_init()
+        for row in rows:
+            self.concepts[(row["taxonomy"], row["tag"])] = row
+        return len(rows)
+
+    def filing_acceptance(self, cik):
+        self._sec_init()
+        return {f["accession_number"]: f["accepted_at"] for f in self.filings
+                if f["cik"] == cik and f["accepted_at"]}
+
+    def sec_company(self, identifier):
+        self._sec_init()
+        found = [c for c in self.companies
+                 if (identifier.isdigit() and c["cik"] == int(identifier)) or identifier in c["tickers"]]
+        return found[-1] if found else None
+
+    def sec_filings(self, cik, form=None, limit=20):
+        self._sec_init()
+        rows = [{**f, "accepted_at": _moment(f["accepted_at"])} for f in self.filings
+                if f["cik"] == cik and (form is None or f["form"] == form)]
+        return sorted(rows, key=lambda f: f["filing_date"], reverse=True)[:limit]
+
+    def sec_facts(self, cik, taxonomy, tag, unit, as_of=None, limit=20):
+        self._sec_init()
+        rows = [f for f in self.facts if (f["cik"], f["taxonomy"], f["tag"], f["unit"]) == (cik, taxonomy, tag, unit)
+                and (as_of is None or f["available_at"] <= as_of)]
+        periods = {}
+        for f in sorted(rows, key=lambda f: (f["available_at"], f["accession_number"])):
+            entry = periods.setdefault((f["period_start"], f["period_end"]),
+                                       {"first_reported": f["value"], "accessions": set()})
+            entry.update({k: f[k] for k in ("period_start", "period_end", "value", "form", "accession_number",
+                                            "available_at", "available_basis")})
+            entry["accessions"].add(f["accession_number"])
+        out = [{**{k: v for k, v in e.items() if k != "accessions"}, "reports": len(e["accessions"]),
+                "available_at": _moment(e["available_at"])} for e in periods.values()]
+        return sorted(out, key=lambda e: e["period_end"], reverse=True)[:limit]
+
+
+def _moment(text):
+    """An ISO time as PostgreSQL returns it: a timezone-aware datetime."""
+    return datetime.fromisoformat(text.replace("Z", "+00:00")) if text else None

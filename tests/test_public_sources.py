@@ -201,7 +201,7 @@ class BlsTest(PublicSourceCase):
         (self.settings.state_dir / "terms-accepted.json").unlink()
         self.transport.add(self.PATH_V1, response(200, bls_answer()))
         status = self.service.terms_status()
-        self.assertEqual([(t["provider"], t["accepted"]) for t in status], [("bls", None)])
+        self.assertEqual([(t["provider"], t["accepted"]) for t in status], [("bls", None), ("sec", None)])
         job = self.service.bls_pull(["LNS14000000"])
         self.assertEqual(job["status"], "failed")
         self.assertIn("meridian terms accept bls", job["error"])

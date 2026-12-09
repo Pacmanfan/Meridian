@@ -150,6 +150,25 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("ticker")
     p.add_argument("--exchange", default="US")
 
+    se = sub.add_parser("sec", help="SEC EDGAR filings and XBRL facts (public; needs your declared "
+                                     "User-Agent)").add_subparsers(dest="action", required=True)
+    p = se.add_parser("pull", help="fetch filers by ticker or CIK: filings and XBRL facts")
+    p.add_argument("identifiers", nargs="+")
+    p.add_argument("--no-facts", action="store_true", help="filings only")
+    p.add_argument("--all-pages", action="store_true", default=None,
+                   help="also fetch the older filing-history pages (done automatically on a filer's first pull)")
+    p = se.add_parser("filings", help="stored filings of a filer")
+    p.add_argument("identifier")
+    p.add_argument("--form", help="e.g. 10-K, 10-Q, 8-K")
+    p.add_argument("--limit", type=int, default=20)
+    p = se.add_parser("facts", help="one XBRL concept per period: value known as of a time, first reported value")
+    p.add_argument("identifier")
+    p.add_argument("tag", help="e.g. Revenues, NetIncomeLoss, Assets")
+    p.add_argument("--taxonomy", default="us-gaap")
+    p.add_argument("--unit", default="USD")
+    p.add_argument("--as-of", help="ISO time; only what was public then (default: everything stored)")
+    p.add_argument("--limit", type=int, default=12)
+
     keys = sub.add_parser("keys", help="data-provider keys in the desktop keyring").add_subparsers(
         dest="action", required=True)
     keys.add_parser("list", help="which provider keys are stored (never their values)")
@@ -300,11 +319,46 @@ def run(args, service: AcquisitionService) -> int:
             print("No answer stored for that ticker; run `meridian openfigi map` first.")
             return EXIT_FAILURE
         _print(rows, True)
+    elif args.command == "sec":
+        if args.action == "pull":
+            job = service.sec_pull(args.identifiers, not args.no_facts, args.all_pages)
+            _print(job, True)
+            return _job_exit(job)
+        if args.action == "filings":
+            company, rows = service.sec_filings(args.identifier, args.form, args.limit)
+        else:
+            company, rows = service.sec_facts(args.identifier, args.tag, args.taxonomy, args.unit, args.as_of,
+                                              args.limit)
+        if company is None:
+            print("Nothing stored for that filer; run `meridian sec pull` first.")
+            return EXIT_FAILURE
+        if args.json:
+            _print({"company": company, "rows": rows}, True)
+            return 0
+        print(f"{company['name']}  CIK {company['cik']}  {' '.join(company['tickers'])}")
+        if args.action == "filings":
+            for r in rows:
+                accepted = f"{r['accepted_at']:%Y-%m-%d %H:%M}Z" if r["accepted_at"] else "-"
+                print(f"  {r['filing_date']!s:<11}{r['form']:<10}{r['accession_number']:<22}accepted {accepted:<18}"
+                      f"{r['report_date'] or ''}")
+        else:
+            print(f"  {'period':<23}{'value':>20}{'first reported':>20}{'filings':>8}  available from")
+            for r in rows:
+                period = f"{r['period_start'] or ''}..{r['period_end']}"
+                basis = "" if r["available_basis"] == "published" else " (est.)"
+                print(f"  {period:<23}{_n(r['value']):>20}{_n(r['first_reported']):>20}{r['reports']:>8}  "
+                      f"{r['available_at']:%Y-%m-%d %H:%M}Z {r['form']}{basis}")
+        return 0 if rows else EXIT_FAILURE
     elif args.command == "keys":
         if args.action == "list":
             _print(service.key_status(), args.json)
         else:
-            value = getpass.getpass(f"{args.provider} {args.item} (input hidden): ")
+            item = "user_agent" if args.provider == "sec" and args.item == "api_key" else args.item
+            if item == "user_agent":
+                print("SEC asks automated clients to declare a name and a contact e-mail, for example "
+                      "\"Sample Company Name AdminContact@example.com\". It is sent to the SEC with every request.")
+            value = getpass.getpass(f"{args.provider} {item} (input hidden): ")
+            args.item = item
             _print(service.set_key(args.provider, args.item, value), args.json)
     elif args.command == "terms":
         if args.action == "show":

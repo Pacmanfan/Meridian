@@ -29,6 +29,7 @@ PostgreSQL schemas are used as namespaces that match the code packages:
 | `ref` | Security master, exchanges, trading sessions, classifications, research firms and analysts, rating vocabulary, universes; dated FIGI answers (`figi_observation`) | 1 | Yes; `figi_observation` in migration 0003 |
 | `mkt` | Daily bars as traded; CFTC Commitments of Traders (`cot_report`) | 1 | Yes; `cot_report` in migration 0003 |
 | `macro` | Economic time series and their observations, every revision kept | 1 | Migration 0003 ([ADR-000206](../decisions/ADR-000206-keyless-public-sources-and-the-warehouse.md)) |
+| `edgar` | SEC filers, filings with acceptance times, XBRL facts per filing, concept labels | 1 | Migration 0004 ([ADR-000207](../decisions/ADR-000207-sec-edgar-company-data.md)) |
 | `evt` | Information events and consensus snapshots | 1 | Yes |
 | `research` | Questions, hypotheses, dataset snapshots, experiments, links | 2 | Yes |
 | `model`, `strategy` | Model versions, training runs, predictions and outcomes; strategy versions, promotions | 3 | No — [4. Research engine](04-research-engine.md) |
@@ -38,7 +39,7 @@ PostgreSQL schemas are used as namespaces that match the code packages:
 The initial DDL is 41 tables, two of them partitioned by year. It stops at Phase 2 on purpose: a
 table whose service does not exist yet would be designed against guesses (MER-GOV-005). Later
 tables arrive as migrations with the service that writes them: migration 0003 adds four for the
-public sources.
+public sources, 0004 four for SEC EDGAR.
 
 ## 2.3 The time model
 

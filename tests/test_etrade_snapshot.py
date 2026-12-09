@@ -200,7 +200,7 @@ class SnapshotTest(unittest.TestCase):
 
     def test_provider_description(self):
         providers = {p["provider_id"]: p for p in self.service.list_providers()}
-        self.assertEqual(set(providers), {"etrade", "cftc", "bls", "openfigi"})
+        self.assertEqual(set(providers), {"etrade", "cftc", "bls", "openfigi", "sec"})
         etrade = providers["etrade"]
         for provider in providers.values():  # one shape for every provider
             self.assertEqual(set(provider["rate_limit"]), {"scope", "basis", "min_interval_seconds",
