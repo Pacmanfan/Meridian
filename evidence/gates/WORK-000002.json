@@ -1,0 +1,70 @@
+{
+ "work": "WORK-000002",
+ "runs": [
+  {
+   "at": "2026-12-09T05:22:36.439411+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000002",
+   "request": "2026-12-08-we-re-going-to-start-with-etra-req-chat-20261208-002.md",
+   "request_id": "REQ-CHAT-20261208-002",
+   "request_fingerprint": "7b0440cddd09173b2fd4d11dee5ef0c08dea97539eb76ec22b459dc0a1d39a84",
+   "request_code_paths": [
+    "pyproject.toml",
+    "scripts/test_manifest.json",
+    "src/meridian/__init__.py",
+    "src/meridian/__main__.py",
+    "src/meridian/data/__init__.py",
+    "src/meridian/data/archive.py",
+    "src/meridian/data/licensing.py",
+    "src/meridian/data/provider.py",
+    "src/meridian/data/providers/__init__.py",
+    "src/meridian/data/providers/etrade/__init__.py",
+    "src/meridian/data/providers/etrade/adapter.py",
+    "src/meridian/data/providers/etrade/client.py",
+    "src/meridian/data/providers/etrade/normalize.py",
+    "src/meridian/data/providers/etrade/oauth.py",
+    "src/meridian/data/providers/etrade/readonly.py",
+    "src/meridian/data/providers/etrade/session.py",
+    "src/meridian/data/service.py",
+    "src/meridian/interfaces/__init__.py",
+    "src/meridian/interfaces/cli/__init__.py",
+    "src/meridian/interfaces/cli/main.py",
+    "src/meridian/platform/__init__.py",
+    "src/meridian/platform/clock.py",
+    "src/meridian/platform/config.py",
+    "src/meridian/platform/control.py",
+    "src/meridian/platform/crypto.py",
+    "src/meridian/platform/http.py",
+    "src/meridian/platform/jobs.py",
+    "src/meridian/platform/ratelimit.py",
+    "src/meridian/platform/redaction.py",
+    "src/meridian/platform/secrets.py",
+    "tests/__init__.py",
+    "tests/fakes.py",
+    "tests/test_architecture.py",
+    "tests/test_cli.py",
+    "tests/test_crypto_archive.py",
+    "tests/test_etrade_readonly.py",
+    "tests/test_etrade_session.py",
+    "tests/test_etrade_snapshot.py",
+    "tests/test_http.py",
+    "tests/test_licensing.py",
+    "tests/test_oauth.py",
+    "tests/test_ratelimit.py",
+    "tests/test_secrets_redaction.py"
+   ],
+   "test_runs": [
+    "20261209T001142-381138"
+   ],
+   "evidence": [
+    "VER-000002"
+   ],
+   "head": "5392a6b001d11d448fb72f03d0c7ae86af40b997",
+   "agent_id": "agent-dev-20261208223941-320244",
+   "fails": [],
+   "warns": [],
+   "passes": 14
+  }
+ ]
+}

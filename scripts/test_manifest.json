@@ -175,6 +175,34 @@
    }
   },
   {
+   "id": "meridian",
+   "kind": "command",
+   "results": "exit",
+   "command": [
+    "python3",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "tests",
+    "-t",
+    "."
+   ],
+   "inputs": [
+    "src/**",
+    "tests/**",
+    "pyproject.toml"
+   ],
+   "groups": {
+    "unit": {
+     "tiers": [
+      "t1"
+     ],
+     "expected_seconds": 10
+    }
+   }
+  },
+  {
    "id": "package",
    "kind": "command",
    "results": "exit",

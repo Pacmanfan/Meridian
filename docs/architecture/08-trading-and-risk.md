@@ -84,6 +84,13 @@ and depends on facts this research could not know, above all where the user alre
 account ([D-07](11-risks-and-decisions.md)). Development starts against Meridian's own simulated
 broker (8.9), so no choice is needed until the first real adapter is written.
 
+**Update 2026-12-08:** the user holds an E*TRADE account and chose E*TRADE (D-07 decided). A
+read-only integration — accounts, balances, positions, orders, transactions, quotes — is built
+([12](12-data-acquisition.md),
+[ADR-000204](../decisions/ADR-000204-etrade-read-only-integration-and-acquisition-foundation.md)).
+The adapter contract of 8.3 and the order-management rules of this chapter apply when order entry
+is added in Phase 5; E*TRADE's daily sign-in means live orders stay human-approved.
+
 One licensing point from [3.5](03-data-providers.md) carries over: a broker's bundled market data
 comes with its own terms, some of which restrict use in automated systems or with AI tools.
 Meridian's separation of execution from market data (below) means the decision data can come from

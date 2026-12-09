@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "meridian"
+version = "0.1.0"
+description = "Local-first quantitative equity research platform"
+readme = "docs/architecture/00-index.md"
+requires-python = ">=3.12"
+# Kept deliberately small (MER-GOV-005). The desktop keyring is reached through
+# the operating system's PyGObject bindings (python3-gi), which are not
+# installable from the package index; without them credentials come from
+# environment variables (docs/architecture/12-data-acquisition.md).
+dependencies = ["cryptography>=41"]
+
+[project.scripts]
+meridian = "meridian.interfaces.cli.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"meridian.data.providers.etrade" = ["README.md"]

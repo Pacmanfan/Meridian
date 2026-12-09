@@ -1,0 +1,96 @@
+{
+  "request_id": "REQ-CHAT-20261208-002",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "HIGH",
+  "created": "2026-12-08T23:51:59-05:00",
+  "created_utc": "2026-12-09T04:51:59+00:00",
+  "id_date": "2026-12-08",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "we're going to start with etrade for now",
+  "file": "requests/inbox/2026-12-08-we-re-going-to-start-with-etra-req-chat-20261208-002.md",
+  "attachments": [],
+  "context": "Sent together with a pasted specification 'MERIDIAN \u2014 FREE DATA ACQUISITION ENGINE \u2014 Comprehensive Development and Implementation Prompt' (20 sections: free-source data acquisition engine, rate limiting, provenance, licensing registry, consensus snapshots, E*TRADE read-only integration, dashboard, REST/MCP, tests). Preserved verbatim at docs/requirements/data-acquisition-specification.md. The user's instruction scopes this request to the E*TRADE source first (spec sections 3.K, 12 and Stage 5, with the Stage 1 foundation it needs). Earlier the same day the user stated they already hold an E*TRADE account and want to use it to save money; their E*TRADE consumer keys are stored in the desktop keyring, never in the repository.",
+  "text_sha256": "248a9bc56984b44e0fd92f2904e3d7c5ad8f9ab26ca915a5c561f5f811401bc1",
+  "classification": {
+    "proposed_type": "FEATURE",
+    "proposed_source": "override",
+    "normalized_type": "FEATURE",
+    "heuristic_type": "INVESTIGATION",
+    "final_type": "FEATURE",
+    "confidence": "low",
+    "validation": "PASS",
+    "classifier_reason": "override FEATURE accepted (text alone suggests INVESTIGATION: no classifiable statement; recorded for investigation)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 0,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000002"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-09T05:22:42.361183+00:00",
+    "by": "agent-dev-20261208223941-320244",
+    "gates": [
+      {
+        "work": "WORK-000002",
+        "at": "2026-12-09T05:22:36.439411+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "7b0440cddd09173b2fd4d11dee5ef0c08dea97539eb76ec22b459dc0a1d39a84",
+        "test_runs": [
+          "20261209T001142-381138"
+        ]
+      }
+    ]
+  }
+}

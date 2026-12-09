@@ -1,0 +1,43 @@
+# Meridian Data Acquisition Requirements
+
+**Source:** [data-acquisition-specification.md](data-acquisition-specification.md) (data-acquisition
+specification, 2026-12-08, REQ-CHAT-20261208-002)
+**Status:** baseline derived from the specification; extends [platform.md](platform.md)
+(MER-DATA, MER-SEC, MER-TRADE), whose requirements still apply
+
+This document turns the binding statements of the data-acquisition specification into citable
+requirement IDs. Source-specific capability lists (which SEC, FRED, FINRA ... datasets to collect)
+stay in the specification and become requirements when the adapter for that source is
+implemented. Where this document and the specification differ, the difference is a conflict to
+resolve explicitly (`AGENTS.md`).
+
+The **Spec** column gives the section of the data-acquisition specification. **Status** says what
+is implemented: `implemented (E*TRADE)` means implemented and tested for the E*TRADE adapter, the
+only adapter so far ([ADR-000204](../decisions/ADR-000204-etrade-read-only-integration-and-acquisition-foundation.md)).
+
+## Acquisition framework (MER-ACQ)
+
+| ID | Requirement | Spec | Status | Verification |
+|---|---|---|---|---|
+| MER-ACQ-001 | Each data source is an independent adapter that describes its datasets, capabilities, request limits and licences and reports its health. Vendor-specific behaviour stays inside the adapter; interfaces reach adapters only through the acquisition application service. | §3, §5, §14 | implemented (E*TRADE) | `tests/test_architecture.py`, `tests/test_etrade_snapshot.py` (provider description) |
+| MER-ACQ-002 | One rate-limit manager governs every request to every provider, across all processes on the machine: request spacing, request windows (second, minute, hour, day), concurrency and per-scope budgets. A published limit is used at no more than half its value; with no published limit, one request every two seconds and one in flight. | §6A, §6B | implemented | `tests/test_ratelimit.py` |
+| MER-ACQ-003 | Transient failures — HTTP 429, 500, 502, 503, 504, timeouts and network errors — are retried with exponential backoff and jitter, honouring `Retry-After`. HTTP 429 stops the whole quota scope for the requested time and slows it down when throttling repeats. Credentials, addresses and accounts are never rotated to get around a limit. | §6C | implemented | `tests/test_http.py`, `tests/test_ratelimit.py` |
+| MER-ACQ-004 | Acquisition can be paused globally and per provider. A pause stops new requests at the next request boundary and never leaves a half-written record. | §6E, §13 | implemented | `tests/test_ratelimit.py`, `tests/test_etrade_snapshot.py`, `tests/test_cli.py` |
+| MER-ACQ-005 | Original provider responses are archived unchanged where the licence permits retention, each with its provenance: provider, environment, dataset, endpoint, request fingerprint, retrieval time, content address, licence and the permissions in force, acquisition job and validation status. Identical content is stored once, and repeating a request within the same job adds nothing. | §6D, §8 | implemented | `tests/test_crypto_archive.py`, `tests/test_etrade_snapshot.py` |
+| MER-ACQ-006 | A licence registry records, for each dataset, the terms, their basis and, for every use (retention, model training, hosted AI, local AI, derived data, redistribution, automated trading, non-display), whether it is Allowed, Prohibited, Conditional or Unknown. Unknown is never treated as Allowed; a Conditional use states its condition. Data whose retention is not Allowed or Conditional is not archived. | §9 | implemented (registry and retention gate) | `tests/test_licensing.py`, `tests/test_crypto_archive.py` |
+| MER-ACQ-007 | Every acquisition run is a job with an opaque identifier, status, timestamps, counters and a redacted error; an interrupted job is recognisable and a rerun resumes it without duplicating records. | §5, §14 | implemented (file-backed until the Phase 0.5 job queue) | `tests/test_etrade_snapshot.py` |
+| MER-ACQ-008 | Every acquisition validates what it receives — missing fields, invalid timestamps, duplicates, impossible values, unexpected structure — and records a validation status and its issues per dataset. Invalid data is reported, never silently dropped or merged. | §10 | implemented (E*TRADE) | `tests/test_etrade_snapshot.py` |
+| MER-ACQ-009 | Credentials and tokens are read from the desktop keyring or from environment variables, never from a file in the repository or a configuration example. They, OAuth signatures and account identifiers never appear in logs, error messages, job records, reports or interface output. | §2, §3K, §12 | implemented | `tests/test_secrets_redaction.py`, `tests/test_cli.py`, `tests/test_etrade_snapshot.py` |
+| MER-ACQ-010 | Brokerage access in this workstream is read-only. Only GET requests to the documented read endpoints (account list, balances, portfolio, orders list, transactions, quotes) and to the OAuth calls can be sent; anything else is refused before any network traffic. Meridian contains no code that previews, places, changes or cancels an order, transfers funds or changes account settings. | §3K, §12 | implemented | `tests/test_etrade_readonly.py` |
+| MER-ACQ-011 | The E*TRADE session is managed explicitly: a request token is valid for five minutes; the access token ends at midnight US Eastern time and is inactivated after two hours without requests. Meridian renews an idle session before use, never sends a request with an expired or rejected session, and reports that the account holder must sign in again. | §3K, §12 | implemented | `tests/test_etrade_session.py` |
+| MER-ACQ-012 | Brokerage account data is kept apart from market data and encrypted at rest under its own data key held in the secret store. Account numbers and keys are replaced by keyed references and masked numbers wherever data is stored or shown. | §3K, §12 | implemented | `tests/test_crypto_archive.py`, `tests/test_etrade_snapshot.py` |
+| MER-ACQ-013 | The test suite runs without network access or real credentials against simulated providers; live checks use the sandbox; the production account is never used to test order submission. | §16 | implemented | `tests/` (all simulated) |
+
+## Not yet implemented
+
+The remaining binding statements of the specification — the other sources of section 3, analyst
+and consensus collection (sections 4 and 11), historical backfill and coverage reporting
+(section 7), deletion lineage (section 9), cross-source checks (section 10), the dashboard
+(section 13) and the REST and MCP operations (section 14) — become requirements here when their
+stage is implemented. The stage plan is in
+[docs/architecture/12-data-acquisition.md](../architecture/12-data-acquisition.md).

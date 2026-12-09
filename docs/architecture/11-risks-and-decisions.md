@@ -69,7 +69,7 @@ begins.
 | D-04 | Licence basis for training models on analyst data | Ask the vendor in writing; do not train on that data until answered; if refused, look for another source or licence | Phase 3 | [3.5](03-data-providers.md) |
 | D-05 | Start collecting consensus snapshots now | Yes, from the start of Phase 1, at about $50 to $60 per month; the source chosen for the clearest storage terms | Phase 1 | [3.4](03-data-providers.md) |
 | D-06 | Benchmarks | Total-return proxies computed from index-tracking funds, labelled as proxies; buy vendor index series only if a study needs them | Phase 2 | [3.2](03-data-providers.md) |
-| D-07 | Broker | None now. Decide at Phase 5 among the brokers with a paper environment and unattended credentials, considering where the user already holds an account | Phase 5 | [8.2](08-trading-and-risk.md) |
+| D-07 | Broker | **Decided 2026-12-08 by the user: E*TRADE**, where the user already holds an account. Read-only now ([ADR-000204](../decisions/ADR-000204-etrade-read-only-integration-and-acquisition-foundation.md)); order entry waits for Phase 5 and MER-TRADE-001. Its daily sign-in rules out unattended trading | Decided | [8.2](08-trading-and-risk.md), [12](12-data-acquisition.md) |
 | D-08 | Hosted AI models | Allowed for the user to enable per endpoint; licensed provider data denied to them by default; local model for routine tasks | Phase 0.5 | [5.4–5.5](05-ai-architecture.md) |
 | D-10 | Network exposure | Loopback only; sign-in required even locally; remote access later through a private overlay, never an open port | Phase 0.5 | [8.7](08-trading-and-risk.md) |
 | D-12 | Where backups and the raw archive live | A second physical storage device for backups; decide whether data moves there too | Phase 1 | [2.9–2.10](02-data-architecture.md) |
@@ -87,7 +87,7 @@ begins.
 |---|---|---|---|---|
 | D-02 | Repository layout | One package with domain sub-packages and enforced dependency rules; the SDK in the same distribution | Yes, early | [1.8](01-architecture-overview.md) |
 | D-09 | Frontend libraries | React and TypeScript with the component, table, charting and docking libraries named in the overview | Per library | [1.3](01-architecture-overview.md) |
-| D-11 | Credential storage | Encrypted in the database under a master key kept in a file outside the data directory and the backups | Yes | [8.7](08-trading-and-risk.md) |
+| D-11 | Credential storage | Encrypted in the database under a master key kept in a file outside the data directory and the backups. **Interim since 2026-12-08:** the desktop keyring, with environment variables as override, until the database exists ([ADR-000204](../decisions/ADR-000204-etrade-read-only-integration-and-acquisition-foundation.md)) | Yes | [8.7](08-trading-and-risk.md), [12](12-data-acquisition.md) |
 | D-13 | AI tool protocol implementation | The official protocol SDK; both protocol eras; local HTTP plus a forwarding stdio bridge; explicit job tools | Yes: one adapter module | [6.3](06-interfaces.md) |
 | D-14 | Job queue and event delivery | Own tables in PostgreSQL | Yes, before Phase 0.5 ends | [7.1](07-automation-and-events.md) |
 | D-15 | Model gateway | Thin adapters written in the project, not a gateway product | Yes | [5.3](05-ai-architecture.md) |

@@ -49,6 +49,10 @@ compute a figure, approve a trade or change their own rights.
 provider strategy with its paid pilot (D-03), and the use of hosted AI models (D-08). No money has
 been spent, no account opened and no data acquired.
 
+**Since the proposal (2026-12-08).** The user chose E*TRADE as the broker (D-07) and started the
+data-acquisition workstream with it. The acquisition foundation and a read-only E*TRADE
+integration exist; see [12. Data acquisition](12-data-acquisition.md).
+
 ## Documents
 
 | # | Document | Contents |
@@ -64,6 +68,7 @@ been spent, no account opened and no data acquired.
 | 9 | [Web application](09-web-application.md) | Shell, navigation areas, contextual navigation and AI |
 | 10 | [Roadmap and testing](10-roadmap-and-testing.md) | Phases with entry conditions and exit demonstrations, testing strategy, engineering standards |
 | 11 | [Risks and decisions](11-risks-and-decisions.md) | Technical risks, decision register, open questions |
+| 12 | [Data acquisition](12-data-acquisition.md) | What is built (acquisition foundation, read-only E*TRADE), its status, the stage plan and the decisions it needs (added 2026-12-08, after the proposal) |
 | — | [Initial schema](schema/initial-schema.sql), [smoke test](schema/schema-smoke-test.sql) | Executable PostgreSQL DDL for Phases 0.5 to 2, and the checks that were run against it |
 
 ## The 27 items of the required initial response

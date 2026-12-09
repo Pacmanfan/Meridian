@@ -1,0 +1,97 @@
+# 12. Data acquisition: what is built, and the plan
+
+**Status:** current, 2026-12-08. The first stage of the
+[data-acquisition specification](../requirements/data-acquisition-specification.md) is built:
+the acquisition foundation and a read-only E*TRADE integration
+([ADR-000204](../decisions/ADR-000204-etrade-read-only-integration-and-acquisition-foundation.md),
+requirements [MER-ACQ-001..013](../requirements/data-acquisition.md)). No other source is
+integrated yet, and no historical data has been acquired.
+
+## 12.1 What exists
+
+| Part | Module | What it does |
+|---|---|---|
+| Settings | `meridian.platform.config` | Data directory outside the repository (`$MERIDIAN_DATA_DIR`, else `~/.local/share/meridian`); owner-only directories and atomic owner-only files |
+| Secrets | `meridian.platform.secrets` | Desktop keyring (Secret Service via libsecret) with environment-variable override; nothing in files |
+| Redaction | `meridian.platform.redaction` | Every secret read is masked in output, logs and errors; OAuth parameters and authorization headers are masked by pattern |
+| Rate limiting | `meridian.platform.ratelimit` | One file-locked ledger per quota scope shared by all processes: spacing, windows, concurrency, 429 blocking and slow-down |
+| Pause | `meridian.platform.control` | Global and per-provider pause, checked before every request |
+| HTTP | `meridian.platform.http` | Retries 429 / 5xx / network failures with exponential backoff and jitter, honours `Retry-After` |
+| Encryption | `meridian.platform.crypto` | AES-256-GCM envelopes and keyed hashes under a data key kept in the keyring |
+| Jobs | `meridian.platform.jobs` | Opaque job ids (`acq_…`), status, counters, redacted errors; interrupted jobs recognised |
+| Licences | `meridian.data.licensing` | Allowed / Prohibited / Conditional / Unknown per use; Unknown is never Allowed |
+| Raw archive | `meridian.data.archive` | Content-addressed responses with a provenance manifest; idempotent; encrypted areas |
+| Service | `meridian.data.service` | The one entry point for interfaces: providers, status, licences, pause, jobs, sign-in, snapshots, quotes |
+| E*TRADE | `meridian.data.providers.etrade` | OAuth 1.0a, read-only guard, session lifecycle, account snapshot, quotes ([README](../../src/meridian/data/providers/etrade/README.md)) |
+| Command line | `meridian.interfaces.cli` | `meridian …` commands over the service |
+
+Data directory layout:
+
+```text
+~/.local/share/meridian/                 owner-only (0700 / 0600)
+├── state/ratelimit/<scope>.json         shared rate-limit ledgers
+├── state/control/paused-*.json          pause flags
+├── state/providers/etrade-<env>-*.json  provider health, session times, history progress
+├── jobs/acq_<id>.json                   job records
+├── broker/etrade/<env>/                 E*TRADE account data, encrypted, apart from market data
+│   ├── manifest.jsonl                   one provenance line per archived response
+│   ├── <dataset>/<aa>/<address>.json.enc
+│   └── documents/snapshot-<job>.json.enc   normalized snapshot
+└── archive/<provider>/<env>/            market and reference data (none yet)
+```
+
+## 12.2 Departures from the Phase 0 plan
+
+Recorded in ADR-000204 and interim until Phase 0.5:
+
+* **Storage.** Jobs, rate-limit ledgers and the archive are files, not PostgreSQL tables, because
+  the database (D-01) is not approved or running. The classes in front of them are kept when the
+  database arrives.
+* **Credentials.** In the desktop keyring rather than D-11's encrypted database store.
+* **Dependency rules** are checked by `tests/test_architecture.py`; declaring them as
+  `devsys.json` invariants needs a process-change request.
+
+## 12.3 E*TRADE integration status
+
+| Item | Status | Evidence |
+|---|---|---|
+| Sandbox consumer key | **Accepted by E*TRADE** (request token issued, 2026-12-08) | live check `meridian etrade check` |
+| Production consumer key | **Rejected: `consumer_key_rejected`**, as expected while E*TRADE's approval is pending | live check `meridian etrade check --env production` |
+| Sign-in, renewal, sign-out | Implemented and tested against simulated responses; **not yet run live**: it needs the holder's E*TRADE sign-in | `tests/test_etrade_session.py` |
+| Account list, balances, positions, orders, transactions | Implemented and tested against simulated responses; **not yet run against the sandbox** | `tests/test_etrade_snapshot.py` |
+| Quotes | Implemented; shown, never archived (licence unknown) | `tests/test_etrade_snapshot.py` |
+| Order placement, preview, change, cancel | **Absent by design**; refused by the guard | `tests/test_etrade_readonly.py` |
+| Trading calendar | Not found in the parts of the API reference read | — |
+
+## 12.4 Plan for the remaining stages
+
+The specification's stage order is kept. Each stage is a separate request and is integrated only
+when a live request has been made, parsed, stored and verified.
+
+| Stage | Content | Needs from the user |
+|---|---|---|
+| 1 Foundation | Done in this slice (registry, rate limiter, jobs, provenance, licences, credentials) | — |
+| 5 E*TRADE | Done except the live runs | Sign in for the sandbox; production once approved |
+| 2 Public sources | SEC EDGAR (bulk archives first), FRED/ALFRED, BLS, BEA, FINRA, OpenFIGI, CFTC | Decisions A-1, A-2, A-3, A-4 below |
+| 3 Equity prices | Tiingo, Alpaca (IEX labelled as IEX) | Free accounts and keys (A-3) |
+| 4 Estimates and analysts | Alpha Vantage consensus snapshots; Finnhub, FMP, Nasdaq Data Link review | Free accounts (A-3); licence review before archiving (A-5) |
+| 6 Historical acquisition | Backfills under conservative budgets, coverage matrix from measured results | A-1, A-2 |
+| 7 Interfaces | REST, MCP tools and the dashboard section over `meridian.data.service` | D-10 (network exposure) |
+
+## 12.5 Decisions that need the user
+
+| ID | Decision | Why it is needed |
+|---|---|---|
+| A-1 | Approve D-01 (Python over one PostgreSQL database) and start the database | Bulk sources (SEC company facts and submissions, FRED vintages) are too large and too relational for files |
+| A-2 | Disk budget and location for the raw archive | SEC bulk archives alone are several gigabytes compressed; the figure will be measured, not estimated |
+| A-3 | Create free accounts and obtain keys for FRED, BLS, BEA, OpenFIGI, Tiingo, Alpaca and Alpha Vantage | The specification forbids creating accounts or accepting terms on the user's behalf |
+| A-4 | The contact name and e-mail address to declare in the SEC `User-Agent` | SEC's access policy asks automated clients to identify themselves; this sends personal data to the SEC |
+| A-5 | Review each free provider's terms before large-scale archiving (MER-GOV-003) | Retention, model training and AI use are Unknown until reviewed |
+| A-6 | Whether to keep E*TRADE quote data once its market data terms are known | Quotes are not archived while retention is Unknown |
+
+## 12.6 Open questions
+
+* E*TRADE publishes no request limit; the defaults of ADR-000204 stay until E*TRADE states one.
+* How the E*TRADE sandbox answers (sample or live-like data) is unverified until a sandbox sign-in.
+* E*TRADE's API agreement and market data agreement have not been read; every use other than
+  keeping the holder's own records locally is Unknown.
