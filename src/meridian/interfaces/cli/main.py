@@ -47,7 +47,15 @@ def build_parser() -> argparse.ArgumentParser:
     _env_arg(p)
     p = sub.add_parser("licences", help="licence and permission registry")
     p.add_argument("--provider", default="etrade")
-    sub.add_parser("storage", help="storage used under the data directory")
+    sub.add_parser("storage", help="disk use against the storage budget and the free-space floor")
+
+    db = sub.add_parser("db", help="Meridian's PostgreSQL database").add_subparsers(
+        dest="action", required=True)
+    db.add_parser("up", help="start the database server; on first use create passwords, roles, "
+                             "database and schema; apply pending migrations")
+    db.add_parser("status", help="server state, version, size and schema revision")
+    db.add_parser("migrate", help="apply pending schema migrations")
+    db.add_parser("stop", help="stop the database server (the data is kept)")
 
     p = sub.add_parser("jobs", help="list acquisition jobs, or show one")
     p.add_argument("job_id", nargs="?")
@@ -156,6 +164,12 @@ def run(args, service: AcquisitionService) -> int:
         _print(service.licence_status(args.provider), True)
     elif args.command == "storage":
         _print(service.storage_usage(), args.json)
+    elif args.command == "db":
+        result = {"up": service.database_up, "status": service.database_status,
+                  "migrate": service.database_migrate, "stop": service.database_stop}[args.action]()
+        _print(result, args.json)
+        if args.action in ("up", "status") and not result.get("database", {}).get("reachable", True):
+            return EXIT_FAILURE
     elif args.command == "jobs":
         _print(service.get_job(args.job_id) if args.job_id else service.list_jobs(args.limit), True)
     elif args.command == "acquisition":

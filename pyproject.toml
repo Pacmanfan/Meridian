@@ -12,7 +12,13 @@ requires-python = ">=3.12"
 # the operating system's PyGObject bindings (python3-gi), which are not
 # installable from the package index; without them credentials come from
 # environment variables (docs/architecture/12-data-acquisition.md).
-dependencies = ["cryptography>=41"]
+# The database stack of D-01 (ADR-000205): psycopg 3, SQLAlchemy 2, Alembic.
+dependencies = [
+    "cryptography>=41",
+    "psycopg[binary]>=3.2",
+    "sqlalchemy>=2.0.30",
+    "alembic>=1.13",
+]
 
 [project.scripts]
 meridian = "meridian.interfaces.cli.main:main"
@@ -22,3 +28,5 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 "meridian.data.providers.etrade" = ["README.md"]
+"meridian.migrations" = ["script.py.mako"]
+"meridian.migrations.versions" = ["*.sql"]

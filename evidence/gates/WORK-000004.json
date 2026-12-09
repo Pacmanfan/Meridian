@@ -1,0 +1,48 @@
+{
+ "work": "WORK-000004",
+ "runs": [
+  {
+   "at": "2026-12-09T17:20:35.812986+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000004",
+   "request": "2026-12-09-i-aprrove-a-1-a-2-examine-my-d-req-chat-20261209-002.md",
+   "request_id": "REQ-CHAT-20261209-002",
+   "request_fingerprint": "94dbd2538413d6eb35956e1b32d12b85305de61cfea84f071a2e1aa677d98c7d",
+   "request_code_paths": [
+    "deploy/compose.yaml",
+    "pyproject.toml",
+    "scripts/test_manifest.json",
+    "src/meridian/data/archive.py",
+    "src/meridian/data/service.py",
+    "src/meridian/interfaces/cli/main.py",
+    "src/meridian/migrations/__init__.py",
+    "src/meridian/migrations/env.py",
+    "src/meridian/migrations/script.py.mako",
+    "src/meridian/migrations/versions/0001_initial_schema.py",
+    "src/meridian/migrations/versions/0001_initial_schema.sql",
+    "src/meridian/migrations/versions/0002_application_role.py",
+    "src/meridian/migrations/versions/__init__.py",
+    "src/meridian/platform/config.py",
+    "src/meridian/platform/database.py",
+    "src/meridian/platform/dbserver.py",
+    "src/meridian/platform/storage.py",
+    "tests/dbtest_database.py",
+    "tests/pgserver.py",
+    "tests/test_cli.py",
+    "tests/test_storage_budget.py"
+   ],
+   "test_runs": [
+    "20261209T121948-2540175"
+   ],
+   "evidence": [
+    "VER-000004"
+   ],
+   "head": "c50ba7bf8f94283c73a340711d3e8fed8d344338",
+   "agent_id": "agent-dev-20261208223941-320244",
+   "fails": [],
+   "warns": [],
+   "passes": 14
+  }
+ ]
+}

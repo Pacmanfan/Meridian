@@ -1,9 +1,10 @@
 -- =============================================================================
 -- Meridian - initial database schema
 --
--- Status : PROPOSED (Phase 0, REQ-CHAT-20261208-001, WORK-000001). Not applied to
---          any database that holds data. The first Alembic migration of Phase 0.5
---          and Phase 1 is derived from this file after review.
+-- Status : ADOPTED 2026-12-09 as migration 0001 (REQ-CHAT-20261209-002, ADR-000205):
+--          src/meridian/migrations/versions/0001_initial_schema.sql is this DDL without
+--          its BEGIN/COMMIT and is now the authority. This file is the Phase 0 proposal
+--          (REQ-CHAT-20261208-001, WORK-000001), kept for reference with its smoke test.
 -- Scope  : Phases 0.5 to 2 only - access control and audit, jobs and events,
 --          ingestion, security master, market data, information events, research
 --          records. Prediction, strategy, AI and trading tables are specified at

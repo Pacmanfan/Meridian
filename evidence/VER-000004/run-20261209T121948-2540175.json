@@ -1,0 +1,309 @@
+{
+ "run_id": "20261209T121948-2540175",
+ "runner_version": 2,
+ "started_at": "2026-12-09T17:19:54.531240+00:00",
+ "wall_seconds": 5.9,
+ "tier": "t2",
+ "scope": "affected",
+ "changes_from": "request 2026-12-09-i-aprrove-a-1-a-2-examine-my-d-req-chat-20261209-002.md",
+ "changed": [
+  ".gitignore",
+  "deploy/README.md",
+  "deploy/compose.yaml",
+  "docs/architecture/00-index.md",
+  "docs/architecture/01-architecture-overview.md",
+  "docs/architecture/02-data-architecture.md",
+  "docs/architecture/11-risks-and-decisions.md",
+  "docs/architecture/12-data-acquisition.md",
+  "docs/architecture/schema/initial-schema.sql",
+  "docs/decisions/ADR-000205-postgresql-database-and-disk-budget.md",
+  "docs/decisions/decisions.txt",
+  "docs/requirements/data-acquisition.md",
+  "docs/requirements/platform.md",
+  "docs/requirements/requirements.txt",
+  "pyproject.toml",
+  "requests/inbox/2026-12-09-i-aprrove-a-1-a-2-examine-my-d-req-chat-20261209-002.json",
+  "requests/inbox/2026-12-09-i-aprrove-a-1-a-2-examine-my-d-req-chat-20261209-002.md",
+  "requests/processing/2026-12-09-i-aprrove-a-1-a-2-examine-my-d-req-chat-20261209-002.json",
+  "requests/processing/2026-12-09-i-aprrove-a-1-a-2-examine-my-d-req-chat-20261209-002.md",
+  "scripts/test_manifest.json",
+  "src/meridian/data/archive.py",
+  "src/meridian/data/service.py",
+  "src/meridian/interfaces/cli/main.py",
+  "src/meridian/migrations/__init__.py",
+  "src/meridian/migrations/env.py",
+  "src/meridian/migrations/script.py.mako",
+  "src/meridian/migrations/versions/0001_initial_schema.py",
+  "src/meridian/migrations/versions/0001_initial_schema.sql",
+  "src/meridian/migrations/versions/0002_application_role.py",
+  "src/meridian/migrations/versions/__init__.py",
+  "src/meridian/platform/config.py",
+  "src/meridian/platform/database.py",
+  "src/meridian/platform/dbserver.py",
+  "src/meridian/platform/storage.py",
+  "tests/dbtest_database.py",
+  "tests/pgserver.py",
+  "tests/test_cli.py",
+  "tests/test_storage_budget.py",
+  "work/active/WORK-000004-postgresql-database-d-01-approved-and-th.md",
+  "work/work.txt"
+ ],
+ "unmapped": [],
+ "head": "c50ba7bf8f94283c73a340711d3e8fed8d344338",
+ "describe": "c50ba7b",
+ "provenance": {
+  "dirty": true,
+  "dirty_paths": 17,
+  "diff_sha256": "45339d894e93d4994479c45d49c90b4bbd2cece0237d3d34c75200b06d9e948e",
+  "python": "3.12.3",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+  "git": "git version 2.43.0",
+  "manifest_sha256": "27f27ec009e44b4427252c01abc6cd576f6fd0f33099c5c669f0628375c2a3ef",
+  "config_sha256": "2fe4bac6c821eb8ce5aeae83d135485de3ee567fcf635221f879de8718cb8686",
+  "build_system": "none"
+ },
+ "build_dir": "/home/dev/Meridian/build/debug",
+ "jobs": 8,
+ "host": "dev",
+ "request": "2026-12-09-i-aprrove-a-1-a-2-examine-my-d-req-chat-20261209-002.md",
+ "request_fingerprint": "94dbd2538413d6eb35956e1b32d12b85305de61cfea84f071a2e1aa677d98c7d",
+ "request_code_paths": [
+  "deploy/compose.yaml",
+  "pyproject.toml",
+  "scripts/test_manifest.json",
+  "src/meridian/data/archive.py",
+  "src/meridian/data/service.py",
+  "src/meridian/interfaces/cli/main.py",
+  "src/meridian/migrations/__init__.py",
+  "src/meridian/migrations/env.py",
+  "src/meridian/migrations/script.py.mako",
+  "src/meridian/migrations/versions/0001_initial_schema.py",
+  "src/meridian/migrations/versions/0001_initial_schema.sql",
+  "src/meridian/migrations/versions/0002_application_role.py",
+  "src/meridian/migrations/versions/__init__.py",
+  "src/meridian/platform/config.py",
+  "src/meridian/platform/database.py",
+  "src/meridian/platform/dbserver.py",
+  "src/meridian/platform/storage.py",
+  "tests/dbtest_database.py",
+  "tests/pgserver.py",
+  "tests/test_cli.py",
+  "tests/test_storage_budget.py"
+ ],
+ "allow_stale": false,
+ "classification": "PASS",
+ "warnings": [
+  "--build: build.system is 'none' in devsys.json; nothing was built"
+ ],
+ "groups": [
+  {
+   "suite": "devsys",
+   "group": "structure",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.06571872904896736,
+   "wall": 0.06571872904896736,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/devsys.py verify-structure",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "drift",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.16452382924035192,
+   "wall": 0.16452382924035192,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/drift_detect.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "doc_integrity",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11494376789778471,
+   "wall": 0.11494376789778471,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/doc_integrity.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "invariants",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.06512568704783916,
+   "wall": 0.06512568704783916,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/invariant_check.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "scripts",
+   "group": "unit",
+   "shards": 1,
+   "statuses": [
+    "CACHED"
+   ],
+   "seconds": 0.0,
+   "wall": 0.0,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [
+    "unchanged since run 20261209T121559-2501722 (2026-12-09T17:19:37)"
+   ],
+   "reasons": [
+    "input scripts/test_manifest.json"
+   ],
+   "command": "python3 -m unittest discover -s scripts/tests",
+   "status": "CACHED"
+  },
+  {
+   "suite": "meridian",
+   "group": "unit",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 5.936184982769191,
+   "wall": 5.936184982769191,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "input pyproject.toml (+18)",
+    "requested by WORK-000004"
+   ],
+   "command": "python3 -m unittest discover -s tests -t .",
+   "status": "PASS"
+  },
+  {
+   "suite": "meridian-db",
+   "group": "integration",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 4.229798976331949,
+   "wall": 4.229798976331949,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "input deploy/README.md (+21)",
+    "requested by WORK-000004"
+   ],
+   "command": "python -m unittest discover -s tests -t . -p dbtest_*.py",
+   "status": "PASS"
+  }
+ ],
+ "jobs_detail": [
+  {
+   "label": "devsys/structure",
+   "status": "PASS",
+   "seconds": 0.07,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Meridian/tmp/tr/48-2540175/003/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/drift",
+   "status": "PASS",
+   "seconds": 0.16,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Meridian/tmp/tr/48-2540175/005/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/doc_integrity",
+   "status": "PASS",
+   "seconds": 0.11,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Meridian/tmp/tr/48-2540175/006/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/invariants",
+   "status": "PASS",
+   "seconds": 0.07,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Meridian/tmp/tr/48-2540175/004/output.log",
+   "cases": []
+  },
+  {
+   "label": "scripts/unit",
+   "status": "CACHED",
+   "seconds": 0.0,
+   "rc": null,
+   "detail": "unchanged since run 20261209T121559-2501722 (2026-12-09T17:19:37)",
+   "log": null,
+   "cases": []
+  },
+  {
+   "label": "meridian/unit",
+   "status": "PASS",
+   "seconds": 5.94,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Meridian/tmp/tr/48-2540175/001/output.log",
+   "cases": []
+  },
+  {
+   "label": "meridian-db/integration",
+   "status": "PASS",
+   "seconds": 4.23,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Meridian/tmp/tr/48-2540175/002/output.log",
+   "cases": []
+  }
+ ]
+}

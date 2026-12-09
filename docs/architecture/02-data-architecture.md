@@ -268,6 +268,11 @@ What does not fit:
 | One-minute bars, all US stocks, ~20 years | 8–10 billion rows, 100–200 GB in Parquet | Not on the current disk; deferred until a study needs it and storage is decided |
 | Tick-level trades and quotes | Terabytes per year | Out of scope |
 
+**Budget decided 2026-12-09** ([ADR-000205](../decisions/ADR-000205-postgresql-database-and-disk-budget.md)):
+50 GiB for the data directory and the database server together, and no acquisition while the disk
+has 75 GiB or less free; the free space measured that day was 152 GiB, so the three backup
+generations of the working figure above do not fit beside it on this disk.
+
 **Decision needed:** where backups and the raw archive live. A second physical device is
 recommended for backups regardless of space, because a backup on the same disk does not survive
 the disk ([D-12](11-risks-and-decisions.md)).
@@ -312,6 +317,10 @@ network, followed by the smoke test. All ten checks passed:
 | 8 | A restated bar is a new version in the right partition; invalid bars are rejected |
 | 9 | No principal can grant itself a permission; audit rows cannot be removed |
 | 10 | Duplicate job submission is refused; the queue claim and outbox read work |
+
+Since 2026-12-09 the DDL is migration 0001 of the running database, and the same smoke test runs
+against the migrated schema in the `meridian-db` test suite (`tests/dbtest_database.py`), together
+with the application role's privileges of section 2.10.
 
 This shows the schema is executable and that its central rules behave as designed. It says
 nothing yet about performance at the estimated volumes, which is measured in Phase 1.

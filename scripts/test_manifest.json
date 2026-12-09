@@ -203,6 +203,42 @@
    }
   },
   {
+   "id": "meridian-db",
+   "kind": "command",
+   "results": "exit",
+   "command": [
+    "build/venv/bin/python",
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    "tests",
+    "-t",
+    ".",
+    "-p",
+    "dbtest_*.py"
+   ],
+   "inputs": [
+    "src/**",
+    "tests/**",
+    "deploy/**",
+    "docs/architecture/schema/**",
+    "pyproject.toml"
+   ],
+   "groups": {
+    "integration": {
+     "tiers": [
+      "t2"
+     ],
+     "requires": [
+      "file:build/venv/bin/python",
+      "exe:docker"
+     ],
+     "expected_seconds": 10
+    }
+   }
+  },
+  {
    "id": "package",
    "kind": "command",
    "results": "exit",

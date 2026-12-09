@@ -32,6 +32,7 @@ only adapter so far ([ADR-000204](../decisions/ADR-000204-etrade-read-only-integ
 | MER-ACQ-011 | The E*TRADE session is managed explicitly: a request token is valid for five minutes; the access token ends at midnight US Eastern time and is inactivated after two hours without requests. Meridian renews an idle session before use, never sends a request with an expired or rejected session, and reports that the account holder must sign in again. | §3K, §12 | implemented | `tests/test_etrade_session.py` |
 | MER-ACQ-012 | Brokerage account data is kept apart from market data and encrypted at rest under its own data key held in the secret store. Account numbers and keys are replaced by keyed references and masked numbers wherever data is stored or shown. | §3K, §12 | implemented | `tests/test_crypto_archive.py`, `tests/test_etrade_snapshot.py` |
 | MER-ACQ-013 | The test suite runs without network access or real credentials against simulated providers; live checks use the sandbox; the production account is never used to test order submission. | §16 | implemented | `tests/` (all simulated) |
+| MER-ACQ-014 | Meridian's disk use — its data directory and its database server — is held to a configurable budget, and acquisition also stops while the free space of the filesystem holding the data is at or below a configurable floor. An acquisition that would exceed either does not start; usage against both is reported. | §8, A-2 | implemented (50 GiB budget, 75 GiB floor) | `tests/test_storage_budget.py` |
 
 ## Not yet implemented
 

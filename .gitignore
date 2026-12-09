@@ -6,3 +6,6 @@
 __pycache__/
 *.pyc
 /build/
+
+# Python packaging metadata written by editable installs (pip install -e .)
+*.egg-info/

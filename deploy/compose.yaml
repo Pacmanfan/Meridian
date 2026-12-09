@@ -1,0 +1,36 @@
+# Meridian's PostgreSQL server (D-01, D-10; ADR-000205).
+#
+# Run it through the command line, not by hand:
+#   meridian db up       start (first time: create passwords, roles, database, schema)
+#   meridian db status   state, version, size, schema revision
+#   meridian db stop     stop; the data stays in the volume
+# `meridian db up` passes the superuser password from the desktop keyring in the
+# environment; no password is written to a file. The server listens on the
+# loopback address only.
+name: meridian
+
+services:
+  postgres:
+    image: postgres:18
+    container_name: meridian-postgres
+    restart: unless-stopped
+    environment:
+      # Read by the image only when it initialises an empty volume.
+      POSTGRES_PASSWORD: ${MERIDIAN_PG_SUPERUSER_PASSWORD:-}
+    ports:
+      - "127.0.0.1:${MERIDIAN_DB_PORT:-55432}:5432"
+    volumes:
+      # PostgreSQL 18 images keep the cluster under /var/lib/postgresql/18/docker.
+      - pgdata:/var/lib/postgresql
+    shm_size: 256mb
+    healthcheck:
+      # Over TCP: while the image initialises a new volume its temporary server
+      # listens on the Unix socket only, so this turns healthy at the real start.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+
+volumes:
+  pgdata:
+    name: meridian-pgdata

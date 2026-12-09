@@ -1,0 +1,105 @@
+{
+  "request_id": "REQ-CHAT-20261209-002",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-12-09T12:02:48-05:00",
+  "created_utc": "2026-12-09T17:02:48+00:00",
+  "id_date": "2026-12-09",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "I aprrove A-1. A-2 examine my disk space and make a reasonable goal size. I will do A-3 and one when I get back. Dod everything you can possibly do while I'm out",
+  "file": "requests/inbox/2026-12-09-i-aprrove-a-1-a-2-examine-my-d-req-chat-20261209-002.md",
+  "attachments": [],
+  "context": "Scope of this request: decision A-1 approved by the user (D-01: one Python application over one PostgreSQL database; start the database) and A-2 (examine the disk and set a disk budget for the raw archive and database). Building the Stage 2 public-source adapters is a separate request from the same message. A-3 (free accounts and keys) and A-4 (SEC contact) remain with the user.",
+  "text_sha256": "b24a995e0501a2b544a293cf03b40ad1703bce02dcb722366ba521f06782547b",
+  "classification": {
+    "proposed_type": "FEATURE",
+    "proposed_source": "override",
+    "normalized_type": "FEATURE",
+    "heuristic_type": "INVESTIGATION",
+    "final_type": "FEATURE",
+    "confidence": "medium",
+    "validation": "PASS",
+    "classifier_reason": "override FEATURE accepted (text alone suggests INVESTIGATION: request statement is framed as investigation: examine)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "INVESTIGATION",
+        "where": "head",
+        "phrase": "examine",
+        "strength": "strong",
+        "note": "",
+        "sentence": "A-2 examine my disk space and make a reasonable goal size."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 1,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 1,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000004"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-09T17:20:46.103636+00:00",
+    "by": "agent-dev-20261208223941-320244",
+    "gates": [
+      {
+        "work": "WORK-000004",
+        "at": "2026-12-09T17:20:35.812986+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "94dbd2538413d6eb35956e1b32d12b85305de61cfea84f071a2e1aa677d98c7d",
+        "test_runs": [
+          "20261209T121948-2540175"
+        ]
+      }
+    ]
+  }
+}

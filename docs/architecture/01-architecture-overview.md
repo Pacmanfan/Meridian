@@ -146,7 +146,8 @@ streaming market data needs a sub-millisecond fan-out, which is Phase 4 at the e
 **Docker Compose — for PostgreSQL only, by default.** The application runs natively from the
 `uv` environment: faster iteration, direct access to data directories and to a local GPU model
 server, simpler debugging. Compose runs PostgreSQL bound to `127.0.0.1` with a named volume. A
-full-stack Compose profile can be added when the application is stable.
+full-stack Compose profile can be added when the application is stable. (Running since
+2026-12-09: `deploy/compose.yaml`, port 55432, [ADR-000205](../decisions/ADR-000205-postgresql-database-and-disk-budget.md).)
 
 ## 1.5 System component diagram
 
@@ -316,7 +317,7 @@ src/meridian/
     ├── mcp/             MCP tools, resources and prompts
     └── cli/             the `meridian` command: serve, worker, migrate, backup
 web/                     React application
-migrations/              Alembic
+migrations/              Alembic (built as src/meridian/migrations/, inside the package: ADR-000205)
 tests/                   unit, integration, research_validation, ai, trading
 deploy/                  compose file, example configuration
 pyproject.toml  uv.lock

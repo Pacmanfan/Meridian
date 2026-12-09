@@ -56,6 +56,7 @@ under this directory.
 | MER-DATA-009 | Data is archived, used to train models, shared (including with a hosted AI service) or used for automated trading only as its provider's licence permits. Licence terms are recorded per provider and dataset and enforced by the system. | §6, §15, §25 |
 | MER-DATA-010 | The system detects missing dates, duplicate events, invalid prices, inconsistent corporate actions, unexpected ticker changes, missing coverage, stale data and conflicting provider information. | draft §11, §36 |
 | MER-DATA-011 | The initial universe is US-listed equities on NYSE, NASDAQ and NYSE American. The architecture stays open to ETFs, options and other instruments without implementing them prematurely. | §8, §40 |
+| MER-DATA-012 | The system of record is one PostgreSQL database on the user's machine, reachable on the loopback address only. Its schema changes only through versioned migrations applied by an owner role. Meridian's services connect as an application role that cannot change the schema and cannot update, delete or truncate append-only records. Database passwords are generated, kept in the secret store and never sent to the server in clear. | D-01, ADR-000205 |
 
 ## Research, prediction and backtesting (MER-RES)
 

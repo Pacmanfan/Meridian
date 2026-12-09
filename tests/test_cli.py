@@ -78,6 +78,18 @@ class CliTest(unittest.TestCase):
             self.assertEqual(code, 0, (argv, err))
             self.assert_clean(out)
 
+    def test_database_status_without_a_server(self):
+        class NoServer:
+            def state(self):
+                return {"container": "absent", "health": None, "image": None}
+        self.h.service.db_server = NoServer()
+        code, out, err = self.run_cli("--json", "db", "status")
+        self.assertEqual(code, 1, err)
+        result = json.loads(out)
+        self.assertEqual(result["server"]["container"], "absent")
+        self.assertFalse(result["database"]["reachable"])
+        self.assertIn("meridian db up", result["database"]["error"])
+
     def test_errors_are_redacted(self):
         code, out, err = self.run_cli("etrade", "quote", "BAD SYMBOL!")
         self.assertEqual(code, 1)
