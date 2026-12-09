@@ -1,0 +1,211 @@
+{
+ "run_id": "20261209T005344-734463",
+ "runner_version": 2,
+ "started_at": "2026-12-09T05:53:58.318056+00:00",
+ "wall_seconds": 13.9,
+ "tier": "t2",
+ "scope": "affected",
+ "changes_from": "request 2026-12-09-alright-i-signed-in-req-chat-20261209-001.md",
+ "changed": [
+  "docs/architecture/12-data-acquisition.md",
+  "docs/requirements/data-acquisition.md",
+  "docs/requirements/requirements.txt",
+  "requests/inbox/2026-12-09-alright-i-signed-in-req-chat-20261209-001.json",
+  "requests/inbox/2026-12-09-alright-i-signed-in-req-chat-20261209-001.md",
+  "requests/processing/2026-12-09-alright-i-signed-in-req-chat-20261209-001.json",
+  "requests/processing/2026-12-09-alright-i-signed-in-req-chat-20261209-001.md",
+  "src/meridian/data/providers/etrade/README.md",
+  "src/meridian/data/providers/etrade/adapter.py",
+  "src/meridian/data/providers/etrade/client.py",
+  "src/meridian/data/providers/etrade/normalize.py",
+  "src/meridian/platform/http.py",
+  "tests/test_etrade_session.py",
+  "tests/test_etrade_snapshot.py",
+  "tests/test_http.py",
+  "work/active/WORK-000003-live-e-trade-sandbox-verification-retry.md",
+  "work/work.txt"
+ ],
+ "unmapped": [],
+ "head": "2a6c699a69da43c1fa9b450c6f2d187a00a94015",
+ "describe": "2a6c699",
+ "provenance": {
+  "dirty": true,
+  "dirty_paths": 11,
+  "diff_sha256": "28695a15a0ecdebb2457ef5adf9276a75c0d1e762d31041a8661b466c8f59ab2",
+  "python": "3.12.3",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+  "git": "git version 2.43.0",
+  "manifest_sha256": "8a0297138fedbee37df1142cadd17d4990967069726820a740baa6910ae5793c",
+  "config_sha256": "2fe4bac6c821eb8ce5aeae83d135485de3ee567fcf635221f879de8718cb8686",
+  "build_system": "none"
+ },
+ "build_dir": "/home/dev/Meridian/build/debug",
+ "jobs": 8,
+ "host": "dev",
+ "request": "2026-12-09-alright-i-signed-in-req-chat-20261209-001.md",
+ "request_fingerprint": "048e54710b5be4a9f39c91fa91837820d8f3742335fb45575ded811df03bbd0a",
+ "request_code_paths": [
+  "src/meridian/data/providers/etrade/adapter.py",
+  "src/meridian/data/providers/etrade/client.py",
+  "src/meridian/data/providers/etrade/normalize.py",
+  "src/meridian/platform/http.py",
+  "tests/test_etrade_session.py",
+  "tests/test_etrade_snapshot.py",
+  "tests/test_http.py"
+ ],
+ "allow_stale": false,
+ "classification": "PASS",
+ "warnings": [
+  "--build: build.system is 'none' in devsys.json; nothing was built"
+ ],
+ "groups": [
+  {
+   "suite": "devsys",
+   "group": "structure",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11629467783495784,
+   "wall": 0.11629467783495784,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/devsys.py verify-structure",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "drift",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.1666574152186513,
+   "wall": 0.1666574152186513,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/drift_detect.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "doc_integrity",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.16540302382782102,
+   "wall": 0.16540302382782102,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/doc_integrity.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "invariants",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.06750018009915948,
+   "wall": 0.06750018009915948,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/invariant_check.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "meridian",
+   "group": "unit",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 13.862740392331034,
+   "wall": 13.862740392331034,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "input src/meridian/data/providers/etrade/README.md (+7)",
+    "requested by WORK-000003"
+   ],
+   "command": "python3 -m unittest discover -s tests -t .",
+   "status": "PASS"
+  }
+ ],
+ "jobs_detail": [
+  {
+   "label": "devsys/structure",
+   "status": "PASS",
+   "seconds": 0.12,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Meridian/tmp/tr/344-734463/002/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/drift",
+   "status": "PASS",
+   "seconds": 0.17,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Meridian/tmp/tr/344-734463/004/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/doc_integrity",
+   "status": "PASS",
+   "seconds": 0.17,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Meridian/tmp/tr/344-734463/005/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/invariants",
+   "status": "PASS",
+   "seconds": 0.07,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Meridian/tmp/tr/344-734463/003/output.log",
+   "cases": []
+  },
+  {
+   "label": "meridian/unit",
+   "status": "PASS",
+   "seconds": 13.86,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Meridian/tmp/tr/344-734463/001/output.log",
+   "cases": []
+  }
+ ]
+}

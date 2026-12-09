@@ -4,3 +4,4 @@ Format: `WORK-ID | status | title | record | requirements | evidence`
 
 WORK-000001 | completed | Phase 0 architecture and feasibility proposal | completed/WORK-000001-phase-0-architecture-and-feasibility-pro.md | MER-GOV-001, MER-GOV-003, MER-GOV-004 | VER-000001
 WORK-000002 | completed | E*TRADE read-only integration and acquisition foundation | completed/WORK-000002-e-trade-read-only-integration-and-acquis.md | MER-ACQ-001, MER-ACQ-002, MER-ACQ-003, MER-ACQ-004, MER-ACQ-005, MER-ACQ-006, MER-ACQ-007, MER-ACQ-008, MER-ACQ-009, MER-ACQ-010, MER-ACQ-011, MER-ACQ-012, MER-ACQ-013 | VER-000002
+WORK-000003 | completed | Live E*TRADE sandbox verification: retry HTML 404 pages, flag sandbox data | completed/WORK-000003-live-e-trade-sandbox-verification-retry.md | MER-ACQ-003, MER-ACQ-008, MER-ACQ-011 | VER-000003

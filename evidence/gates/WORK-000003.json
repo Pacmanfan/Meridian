@@ -1,0 +1,34 @@
+{
+ "work": "WORK-000003",
+ "runs": [
+  {
+   "at": "2026-12-09T05:54:32.446122+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000003",
+   "request": "2026-12-09-alright-i-signed-in-req-chat-20261209-001.md",
+   "request_id": "REQ-CHAT-20261209-001",
+   "request_fingerprint": "048e54710b5be4a9f39c91fa91837820d8f3742335fb45575ded811df03bbd0a",
+   "request_code_paths": [
+    "src/meridian/data/providers/etrade/adapter.py",
+    "src/meridian/data/providers/etrade/client.py",
+    "src/meridian/data/providers/etrade/normalize.py",
+    "src/meridian/platform/http.py",
+    "tests/test_etrade_session.py",
+    "tests/test_etrade_snapshot.py",
+    "tests/test_http.py"
+   ],
+   "test_runs": [
+    "20261209T005344-734463"
+   ],
+   "evidence": [
+    "VER-000003"
+   ],
+   "head": "2a6c699a69da43c1fa9b450c6f2d187a00a94015",
+   "agent_id": "agent-dev-20261208223941-320244",
+   "fails": [],
+   "warns": [],
+   "passes": 14
+  }
+ ]
+}

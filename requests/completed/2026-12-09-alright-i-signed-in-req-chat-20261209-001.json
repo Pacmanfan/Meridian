@@ -1,0 +1,96 @@
+{
+  "request_id": "REQ-CHAT-20261209-001",
+  "source": "chat",
+  "type": "BUG",
+  "priority": "HIGH",
+  "created": "2026-12-09T00:49:13-05:00",
+  "created_utc": "2026-12-09T05:49:13+00:00",
+  "id_date": "2026-12-09",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "alright, I signed in",
+  "file": "requests/inbox/2026-12-09-alright-i-signed-in-req-chat-20261209-001.md",
+  "attachments": [],
+  "context": "The user signed in to the E*TRADE sandbox (session active, issued 2026-12-09T05:45:40Z) after WORK-000002, so the first live read-only sandbox snapshot was run. Evidence of incorrect existing behaviour: snapshot jobs failed with 'EtradeApiError: GET /v1/accounts/{accountIdKey}/balance.json: HTTP 404' and then '... /portfolio.json: HTTP 404'. Repeating identical requests showed the sandbox answers about one request in five, on every endpoint including /v1/accounts/list.json, with an HTML 'HTTP Status 404 - Not Found' server page instead of an API answer, while the same request succeeds on retry. The E*TRADE client treats this transient failure as final. Fix it, then complete and record the live sandbox verification.",
+  "text_sha256": "e789cb9c63c277ac3ba1032e3eb378d170cae4ffa3937a15dab12a431ef0d087",
+  "classification": {
+    "proposed_type": "BUG",
+    "proposed_source": "override",
+    "normalized_type": "BUG",
+    "heuristic_type": "INVESTIGATION",
+    "final_type": "BUG",
+    "confidence": "low",
+    "validation": "PASS",
+    "classifier_reason": "override BUG accepted (text alone suggests INVESTIGATION: no classifiable statement; recorded for investigation)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 0,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000003"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-09T05:54:39.477279+00:00",
+    "by": "agent-dev-20261208223941-320244",
+    "gates": [
+      {
+        "work": "WORK-000003",
+        "at": "2026-12-09T05:54:32.446122+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "048e54710b5be4a9f39c91fa91837820d8f3742335fb45575ded811df03bbd0a",
+        "test_runs": [
+          "20261209T005344-734463"
+        ]
+      }
+    ]
+  }
+}

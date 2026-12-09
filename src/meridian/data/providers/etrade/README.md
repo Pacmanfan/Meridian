@@ -65,4 +65,8 @@ inside the encrypted responses; elsewhere they appear as `acct_…` references a
 * The holder signs in daily, so account reads cannot run unattended.
 * No push stream: state is read by polling.
 * History reaches back two years.
-* The sandbox's answers have not been seen yet; the production key awaits E*TRADE's approval.
+* The production key awaits E*TRADE's approval.
+* The sandbox answers with fixed 2012–2013 sample data for every account, ignores date filters and
+  answers about one request in five with an HTML 404 page, which Meridian retries
+  ([12.3](../../../../../docs/architecture/12-data-acquisition.md)). Its snapshots therefore carry
+  validation warnings; that is expected.

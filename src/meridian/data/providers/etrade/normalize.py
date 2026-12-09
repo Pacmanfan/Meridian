@@ -56,17 +56,36 @@ def number(value: object) -> str | None:
 
 
 def epoch_to_iso(value: object) -> str | None:
-    """E*TRADE times are epoch seconds (quotes) or epoch milliseconds (orders,
-    transactions, balances); values above 10^11 are taken as milliseconds."""
+    """E*TRADE times are epoch seconds or epoch milliseconds; the reference and
+    the live sandbox disagree on which field uses which (the sandbox sent
+    ``transactionDate`` in seconds), so values above 10^11 are taken as
+    milliseconds. Zero and negative values (the sandbox sends -57600000, midnight
+    Pacific on 1970-01-01, for "no date") give None."""
     if value in (None, "", 0, "0"):
         return None
     try:
         seconds = float(value)
     except (TypeError, ValueError):
         return None
+    if seconds <= 0:
+        return None
     if seconds > 1e11:
         seconds /= 1000.0
     return datetime.fromtimestamp(seconds, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _time(raw: dict, name: str, report: ValidationReport, what: str) -> str | None:
+    """A timestamp field; a value that is present but not a valid time is reported."""
+    value = ci_get(raw, name)
+    result = epoch_to_iso(value)
+    if result is None and value not in (None, "", 0, "0"):
+        report.issues.append(f"{what}: invalid {name}")
+    return result
+
+
+def _duplicates(report: ValidationReport, count: int, what: str) -> None:
+    if count:
+        report.issues.append(f"{count} duplicate {what} across pages ignored")
 
 
 # -- accounts -----------------------------------------------------------------
@@ -185,7 +204,7 @@ def positions(pages: list[dict]) -> tuple[list[dict], ValidationReport]:
                     "total_gain": number(ci_get(raw, "totalGain")),
                     "days_gain": number(ci_get(raw, "daysGain")),
                     "pct_of_portfolio": number(ci_get(raw, "pctOfPortfolio")),
-                    "date_acquired": epoch_to_iso(ci_get(raw, "dateAcquired")),
+                    "date_acquired": _time(raw, "dateAcquired", report, f"position {ci_get(product, 'symbol')}"),
                     "last_trade": number(ci_get(quick, "lastTrade")),
                     "quote_status": ci_get(quick, "quoteStatus") or ci_get(raw, "quotestatus"),
                     "quote_time": epoch_to_iso(ci_get(quick, "lastTradeTime") or ci_get(raw, "dateTimeUTC")),
@@ -205,6 +224,7 @@ def orders(pages: list[dict]) -> tuple[list[dict], ValidationReport]:
     report = ValidationReport("orders")
     records = []
     seen: set[str] = set()
+    duplicates = 0
     for payload in pages:
         if not payload:
             continue
@@ -216,7 +236,7 @@ def orders(pages: list[dict]) -> tuple[list[dict], ValidationReport]:
         for raw in as_list(ci_get(body, "Order")):
             order_id = str(ci_get(raw, "orderId", default="") or "")
             if order_id in seen:
-                report.issues.append("duplicate orderId across pages ignored")
+                duplicates += 1
                 continue
             seen.add(order_id)
             for detail in as_list(ci_get(raw, "OrderDetail")) or [{}]:
@@ -236,8 +256,8 @@ def orders(pages: list[dict]) -> tuple[list[dict], ValidationReport]:
                     "order_id": order_id or None,
                     "order_type": ci_get(raw, "orderType"),
                     "status": ci_get(detail, "status"),
-                    "placed_time": epoch_to_iso(ci_get(detail, "placedTime")),
-                    "executed_time": epoch_to_iso(ci_get(detail, "executedTime")),
+                    "placed_time": _time(detail, "placedTime", report, f"order {order_id}"),
+                    "executed_time": _time(detail, "executedTime", report, f"order {order_id}"),
                     "order_term": ci_get(detail, "orderTerm"),
                     "price_type": ci_get(detail, "priceType"),
                     "limit_price": number(ci_get(detail, "limitPrice")),
@@ -251,6 +271,7 @@ def orders(pages: list[dict]) -> tuple[list[dict], ValidationReport]:
                 if not record["status"]:
                     report.issues.append(f"order {order_id} without status")
                 records.append(record)
+    _duplicates(report, duplicates, "orders")
     report.records = len(records)
     return records, report
 
@@ -266,6 +287,7 @@ def transactions(pages: list[dict]) -> tuple[list[dict], ValidationReport]:
     report = ValidationReport("transactions")
     records = []
     seen: set[str] = set()
+    duplicates = 0
     for payload in pages:
         if not payload:
             continue
@@ -277,15 +299,15 @@ def transactions(pages: list[dict]) -> tuple[list[dict], ValidationReport]:
         for raw in as_list(ci_get(body, "Transaction")):
             transaction_id = str(ci_get(raw, "transactionId", default="") or "")
             if transaction_id and transaction_id in seen:
-                report.issues.append("duplicate transactionId across pages ignored")
+                duplicates += 1
                 continue
             seen.add(transaction_id)
             brokerage = ci_get(raw, "brokerage") or {}
             product = ci_get(brokerage, "product", "Product") or {}
             record = {
                 "transaction_id": transaction_id or None,
-                "transaction_date": epoch_to_iso(ci_get(raw, "transactionDate")),
-                "post_date": epoch_to_iso(ci_get(raw, "postDate")),
+                "transaction_date": _time(raw, "transactionDate", report, f"transaction {transaction_id}"),
+                "post_date": _time(raw, "postDate", report, f"transaction {transaction_id}"),
                 "amount": number(ci_get(raw, "amount")),
                 "transaction_type": ci_get(raw, "transactionType"),
                 "description": ci_get(raw, "description"),
@@ -298,9 +320,10 @@ def transactions(pages: list[dict]) -> tuple[list[dict], ValidationReport]:
             }
             if not record["transaction_id"]:
                 report.issues.append("transaction without transactionId")
-            if record["transaction_date"] is None:
-                report.issues.append(f"transaction {transaction_id} without a valid transactionDate")
+            if record["transaction_date"] is None and ci_get(raw, "transactionDate") in (None, "", 0, "0"):
+                report.issues.append(f"transaction {transaction_id} without transactionDate")
             records.append(record)
+    _duplicates(report, duplicates, "transactions")
     report.records = len(records)
     return records, report
 

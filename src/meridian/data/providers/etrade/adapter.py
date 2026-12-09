@@ -17,7 +17,7 @@ from meridian.data.licensing import LicenceTerms, LicenceViolation, Permission
 from meridian.data.provider import DatasetDescription, ProviderDescription, ValidationReport
 from meridian.data.providers.etrade import normalize
 from meridian.data.providers.etrade.client import (
-    ENVIRONMENTS, RATE_LIMIT, EtradeClient, EtradeError, Page, history_window)
+    ENVIRONMENTS, RATE_LIMIT, RETRY, EtradeClient, EtradeError, Page, history_window)
 from meridian.data.providers.etrade.oauth import ConsumerCredentials
 from meridian.data.providers.etrade.readonly import ReadOnlyTransport, ReadOnlyViolation
 from meridian.data.providers.etrade.session import TokenStore, describe_times
@@ -147,7 +147,7 @@ class EtradeAdapter:
 
     def client(self, environment: str) -> EtradeClient:
         env = self._environment(environment)
-        http = HttpClient(self._transport, self._limiter, RATE_LIMIT, PROVIDER, self._clock)
+        http = HttpClient(self._transport, self._limiter, RATE_LIMIT, PROVIDER, self._clock, retry=RETRY)
         tokens = TokenStore(self._secrets, self._settings.state_dir, environment)
         return EtradeClient(env, self._consumer(environment), tokens, http, self._clock)
 
@@ -313,9 +313,11 @@ class EtradeAdapter:
             account["history_window"] = {"from": iso_utc(start), "to": iso_utc(end)}
             account["orders"] = self._paged(archive, job, environment, "orders", ref,
                                             client.orders(key, start, end), normalize.orders, reports)
+            _check_window(account["orders"], "placed_time", start, end, reports[-1])
             account["transactions"] = self._paged(
                 archive, job, environment, "transactions", ref,
                 client.transactions(key, start, end), normalize.transactions, reports)
+            _check_window(account["transactions"], "transaction_date", start, end, reports[-1])
             history_state[ref] = {"history_through": end}
 
             job.counters["accounts_read"] += 1
@@ -373,6 +375,18 @@ class EtradeAdapter:
                     "archive_note": "quotes are not archived: retention under E*TRADE's market data "
                                     "agreement is unknown"}
         return self._call(environment, action)
+
+
+def _check_window(records: list[dict], field: str, start: float, end: float,
+                  report: ValidationReport) -> None:
+    """Report records dated outside the history window that was requested: the
+    provider ignored the date filter (the sandbox does) or the data is wrong.
+    E*TRADE filters by US Eastern calendar date, so one day of slack is allowed."""
+    low, high = iso_utc(start - 86400), iso_utc(end + 86400)
+    outside = sum(1 for r in records if r.get(field) and not low <= r[field] <= high)
+    if outside:
+        report.issues.append(f"{outside} {report.dataset} dated outside the requested window "
+                             f"{iso_utc(start)[:10]}..{iso_utc(end)[:10]}")
 
 
 def _merge_reports(reports: list[ValidationReport]) -> list[dict]:

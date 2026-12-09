@@ -74,6 +74,16 @@ class HttpClientTest(unittest.TestCase):
         self.assertEqual(self.send(self.client()).status, 400)
         self.assertEqual(len(self.transport.requests), 1)
 
+    def test_adapter_named_transient_answers_are_retried(self):
+        html_404 = lambda r: r.status == 404 and r.headers.get("content-type", "").startswith("text/html")  # noqa: E731
+        self.transport.add(r"/data", response(404, "<html>", {"Content-Type": "text/html"}), response(200, "ok"))
+        client = self.client(transient=html_404)
+        self.assertEqual(self.send(client).status, 200)
+        self.assertEqual(client.stats.retries, 1)
+        # without the adapter's rule a 404 is an answer, not retried
+        self.transport.add(r"/data", response(404, "<html>", {"Content-Type": "text/html"}))
+        self.assertEqual(self.send(self.client()).status, 404)
+
     def test_backoff_grows_exponentially_with_jitter_and_cap(self):
         policy = RetryPolicy(base_delay=1.0, max_delay=8.0)
         rng = random.Random(1)

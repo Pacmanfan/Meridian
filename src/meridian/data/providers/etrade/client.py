@@ -14,7 +14,7 @@ from typing import Callable, Iterator
 from urllib.parse import quote, urlencode
 
 from meridian.platform.clock import Clock
-from meridian.platform.http import HttpClient, HttpRequest, HttpResponse
+from meridian.platform.http import HttpClient, HttpRequest, HttpResponse, RetryPolicy
 from meridian.platform.ratelimit import RateLimitPolicy
 from meridian.platform.redaction import REDACTOR
 from meridian.data.providers.etrade import normalize
@@ -24,6 +24,17 @@ from meridian.data.providers.etrade.session import (
     EASTERN, SessionTimes, TokenPair, TokenStatus, TokenStore, describe_times)
 
 RATE_LIMIT = RateLimitPolicy.unpublished("etrade", daily_budget=2000)
+
+
+def html_not_found(response: HttpResponse) -> bool:
+    """E*TRADE's API answers in JSON or XML, errors included. A 404 that is an
+    HTML server page is a routing failure, not an answer: on 2026-12-09 the
+    sandbox returned one for about one request in five, on every endpoint, and
+    the same request then succeeded. It is retried like a 503."""
+    return response.status == 404 and response.headers.get("content-type", "").lower().startswith("text/html")
+
+
+RETRY = RetryPolicy(transient=html_not_found)
 MAX_PAGES = 100
 QUOTE_BATCH = 25
 

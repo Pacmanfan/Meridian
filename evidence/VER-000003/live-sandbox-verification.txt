@@ -1,0 +1,46 @@
+Live E*TRADE sandbox verification, 2026-12-09 (UTC). Read-only requests only; account numbers masked.
+Commands run from the repository root with the package installed in build/venv (ignored).
+
+1. Session after the holder signed in (`meridian etrade session`):
+   status active, issued 2026-12-09T05:45:40Z, expires 2026-12-10T05:00:00Z (00:00 US Eastern)
+
+2. First snapshots, before the fix:
+   job failed: EtradeApiError: GET /v1/accounts/{accountIdKey}/balance.json: HTTP 404
+   job acq_35847819647a4328923eec389a36b108 failed: EtradeApiError: GET /v1/accounts/{accountIdKey}/portfolio.json: HTTP 404
+   (the account list had been read: 4 accounts)
+
+3. Identical requests repeated five times (status codes in order):
+   balance.json instType+NAV    [404, 200, 200, 200, 200]
+   portfolio.json count+page    [404, 200, 200, 200, 200]
+   portfolio.json none          [200, 200, 200, 404, 404]
+   list.json                    [200, 200, 404, 200, 200]
+   Each 404 was "text/html;charset=utf-8": "<!doctype html>...<title>HTTP Status 404 – Not Found</title>..."
+
+4. After the fix: job acq_fca43cb23f71462a8c813ac321b82323 succeeded (27 requests, 8 retries).
+
+5. Final code (`meridian --json etrade snapshot`):
+job acq_641bc92c39fd49238ac8d90ad8b436b6 status succeeded started 2026-12-09T05:52:21Z finished 2026-12-09T05:53:12Z error None
+counters {'accounts': 4, 'accounts_read': 3, 'positions': 21, 'orders': 12, 'open_orders': 9, 'transactions': 33, 'raw_archived': 19, 'raw_already_archived': 0}
+details {'document': 'snapshot-acq_641bc92c39fd49238ac8d90ad8b436b6', 'requests': 26, 'throttled': 0, 'retries': 7}
+  accounts valid 4 []
+  balances valid 3 []
+  positions warnings 21 ['position BR: invalid dateAcquired', 'position MSFT: invalid dateAcquired', 'position BR: invalid dateAcquired', 'position MSFT: invalid dateAcquired', 'position BR: invalid dateAcquired', 'position MSFT: invalid dateAcquired']
+  orders warnings 12 ['3 duplicate orders across pages ignored', '4 orders dated outside the requested window 2026-12-02..2026-12-09', '3 duplicate orders across pages ignored', '4 orders dated outside the requested window 2026-12-02..2026-12-09', '3 duplicate orders across pages ignored', '4 orders dated outside the requested window 2026-12-02..2026-12-09']
+  transactions warnings 33 ['11 transactions dated outside the requested window 2026-12-02..2026-12-09', '11 transactions dated outside the requested window 2026-12-02..2026-12-09', '11 transactions dated outside the requested window 2026-12-02..2026-12-09']
+
+6. `meridian etrade show` (first lines):
+Snapshot acq_641bc92c39fd49238ac8d90ad8b436b6 retrieved 2026-12-09T05:52:21Z (sandbox)
+
+Brokerage ****5980  MARGIN  ACTIVE
+  total value: 0.0
+  cash available to invest: 0.00
+  BR: 10 (market value 207)
+  GLD: 2 (market value 307.04)
+  MSFT: 1 (market value 29.1499)
+  MSFT: -10 (market value -291.5)
+  RBL: 2 (market value 50.20)
+  RPI: 2 (market value 2.8599)
+  RXD: -3 (market value -49.6559)
+
+7. Accounts listed (masked): ****5980 MARGIN/IRA ACTIVE, ****6360 INDIVIDUAL/CASH ACTIVE, ****4180 INDIVIDUAL/CASH ACTIVE, ****1430 CASH/CASH CLOSED (skipped).
+   Every active account returned identical sample positions, orders (dated 1973 and 2012) and transactions (2013).

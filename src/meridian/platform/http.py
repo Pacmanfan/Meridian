@@ -75,6 +75,11 @@ class RetryPolicy:
     max_delay: float = 60.0
     max_retry_after: float = 900.0
     retry_statuses: tuple[int, ...] = (429, 500, 502, 503, 504)
+    # A provider adapter may name further answers that are transient for it.
+    transient: Callable[[HttpResponse], bool] | None = None
+
+    def is_transient(self, response: HttpResponse) -> bool:
+        return response.status in self.retry_statuses or bool(self.transient and self.transient(response))
 
     def backoff(self, attempt: int, rng: random.Random) -> float:
         """Exponential backoff with jitter: between half and all of
@@ -151,7 +156,7 @@ class HttpClient:
                     self.stats.retries += 1
                     self._clock.sleep(self._retry.backoff(attempt, self._rng))
                 continue
-            if response.status not in self._retry.retry_statuses:
+            if not self._retry.is_transient(response):
                 self._limiter.release(self._policy, lease, "ok" if response.status < 400 else "error")
                 return response
             retry_after = parse_retry_after(response.headers.get("retry-after"), self._clock.now())

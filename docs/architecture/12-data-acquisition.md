@@ -57,11 +57,25 @@ Recorded in ADR-000204 and interim until Phase 0.5:
 |---|---|---|
 | Sandbox consumer key | **Accepted by E*TRADE** (request token issued, 2026-12-08) | live check `meridian etrade check` |
 | Production consumer key | **Rejected: `consumer_key_rejected`**, as expected while E*TRADE's approval is pending | live check `meridian etrade check --env production` |
-| Sign-in, renewal, sign-out | Implemented and tested against simulated responses; **not yet run live**: it needs the holder's E*TRADE sign-in | `tests/test_etrade_session.py` |
-| Account list, balances, positions, orders, transactions | Implemented and tested against simulated responses; **not yet run against the sandbox** | `tests/test_etrade_snapshot.py` |
+| Sign-in | **Verified live on the sandbox** (2026-12-09: the holder signed in, session active until midnight US Eastern); renewal and sign-out tested against simulated responses | `tests/test_etrade_session.py`, evidence VER-000003 |
+| Account list, balances, positions, orders, transactions | **Verified live on the sandbox** (2026-12-09, job `acq_641bc92c39fd49238ac8d90ad8b436b6`): 4 accounts listed, 3 active read, 21 positions, 12 orders (9 open), 33 transactions, 19 responses archived encrypted, 26 requests of which 7 retried. Production not yet run | `tests/test_etrade_snapshot.py`, evidence VER-000003 |
 | Quotes | Implemented; shown, never archived (licence unknown) | `tests/test_etrade_snapshot.py` |
 | Order placement, preview, change, cancel | **Absent by design**; refused by the guard | `tests/test_etrade_readonly.py` |
 | Trading calendar | Not found in the parts of the API reference read | — |
+
+**How the E*TRADE sandbox behaves** (observed 2026-12-09):
+
+* It answers with fixed sample data: the same positions, orders and transactions for every
+  account, dated 2012–2013, and balances that belong to an account number other than the one
+  asked for. It ignores the date range of the history calls and repeats the orders page under a
+  fixed marker. Meridian's validation reports all of this as warnings (out-of-window records,
+  duplicate orders, invalid `dateAcquired` values such as -57600000).
+* About one request in five, on every endpoint, is answered with an HTML "HTTP Status 404 – Not
+  Found" server page instead of an API answer; the same request then succeeds. Meridian retries
+  such pages like a 503 (MER-ACQ-003). A 404 in E*TRADE's own JSON or XML error format is an
+  answer and is not retried.
+* Consequently the sandbox proves the connection, signing, paging and storage, not the meaning of
+  the numbers. That needs the production account.
 
 ## 12.4 Plan for the remaining stages
 
@@ -71,7 +85,7 @@ when a live request has been made, parsed, stored and verified.
 | Stage | Content | Needs from the user |
 |---|---|---|
 | 1 Foundation | Done in this slice (registry, rate limiter, jobs, provenance, licences, credentials) | — |
-| 5 E*TRADE | Done except the live runs | Sign in for the sandbox; production once approved |
+| 5 E*TRADE | Done and verified on the sandbox; production waits for E*TRADE's key approval | Sign in to production once approved |
 | 2 Public sources | SEC EDGAR (bulk archives first), FRED/ALFRED, BLS, BEA, FINRA, OpenFIGI, CFTC | Decisions A-1, A-2, A-3, A-4 below |
 | 3 Equity prices | Tiingo, Alpaca (IEX labelled as IEX) | Free accounts and keys (A-3) |
 | 4 Estimates and analysts | Alpha Vantage consensus snapshots; Finnhub, FMP, Nasdaq Data Link review | Free accounts (A-3); licence review before archiving (A-5) |
@@ -92,6 +106,6 @@ when a live request has been made, parsed, stored and verified.
 ## 12.6 Open questions
 
 * E*TRADE publishes no request limit; the defaults of ADR-000204 stay until E*TRADE states one.
-* How the E*TRADE sandbox answers (sample or live-like data) is unverified until a sandbox sign-in.
+* Whether production E*TRADE shows the sandbox's intermittent HTML 404 pages is unknown; the retry rule covers both.
 * E*TRADE's API agreement and market data agreement have not been read; every use other than
   keeping the holder's own records locally is Unknown.

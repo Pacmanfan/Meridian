@@ -139,6 +139,51 @@ class SnapshotTest(unittest.TestCase):
         for value in SENSITIVE:
             self.assertNotIn(value, job["error"])
 
+    def test_sandbox_html_not_found_pages_are_retried(self):
+        # Observed live on 2026-12-09: about one request in five answered with a
+        # server's HTML 404 page, on every endpoint; the same request then succeeded.
+        from tests.fakes import ACCOUNTS
+        html = response(404, "<!doctype html><title>HTTP Status 404 - Not Found</title>",
+                        {"Content-Type": "text/html;charset=utf-8"})
+        self.h.transport.add(r"/v1/accounts/list\.json", html, html, response(200, ACCOUNTS))
+        job = self.snapshot()
+        self.assertEqual(job["status"], "succeeded", job.get("error"))
+        self.assertEqual(job["details"]["retries"], 2)
+
+    def test_api_not_found_is_not_retried(self):
+        self.h.transport.add(r"/v1/accounts/list\.json",
+                             response(404, '{"Error": {"code": 1011, "message": "not found"}}',
+                                      {"Content-Type": "application/json"}))
+        job = self.snapshot()
+        self.assertEqual(job["status"], "failed")
+        self.assertEqual(self.h.transport.paths().count("/v1/accounts/list.json"), 1)
+        self.assertIn("E*TRADE error 1011", job["error"])
+
+    def test_sandbox_style_data_is_flagged(self):
+        # The sandbox repeats one orders page under a fixed marker, ignores the
+        # date filter and sends a negative dateAcquired.
+        from tests.fakes import PORTFOLIO_1, PORTFOLIO_2, order
+        page = {"OrdersResponse": {"marker": "12345678999", "Order": [order(601, "OPEN", "AAPL"),
+                                                                        order(602, "OPEN", "MSFT")]}}
+        page["OrdersResponse"]["Order"][1]["OrderDetail"][0]["placedTime"] = 123453456
+        self.h.transport.add(r"/v1/accounts/[^/]+/orders\.json", response(200, page))
+        bad = json.loads(json.dumps(PORTFOLIO_1))
+        bad["PortfolioResponse"]["AccountPortfolio"][0]["Position"][0]["dateAcquired"] = -57600000
+        self.h.transport.add(r"/v1/accounts/[^/]+/portfolio\.json",
+                             lambda req: response(200, PORTFOLIO_2 if "pageNumber=2" in req.url else bad))
+        job = self.snapshot()
+        self.assertEqual(job["status"], "succeeded")
+        validation = {v["dataset"]: v for v in job["details"]["validation"]}
+        self.assertEqual(validation["orders"]["status"], "warnings")
+        self.assertIn("2 duplicate orders across pages ignored", validation["orders"]["issues"])
+        self.assertTrue(any("1 orders dated outside the requested window" in i
+                            for i in validation["orders"]["issues"]), validation["orders"]["issues"])
+        self.assertEqual(self.h.transport.paths().count(
+            "/v1/accounts/dBZOKt9xDrtRSAOl4MSiiA/orders.json"), 2, "a repeated marker ends paging")
+        self.assertIn("position AAPL: invalid dateAcquired", validation["positions"]["issues"])
+        doc = self.service.latest_account_snapshot("etrade", "sandbox")
+        self.assertIsNone(doc["accounts"][0]["positions"][0]["date_acquired"])
+
     def test_quotes_are_returned_but_not_archived(self):
         result = self.service.get_quotes("etrade", "sandbox", ["aapl", "zzzz"])
         self.assertFalse(result["archived"])
