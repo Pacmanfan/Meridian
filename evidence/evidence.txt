@@ -2,3 +2,4 @@
 
 Format: `VER-ID | classification | date | requirements/work | record`
 
+VER-000001 | pass | 2026-12-08 | MER-GOV-001, MER-GOV-003, MER-GOV-004 / WORK-000001 | VER-000001-work-000001-pass.md

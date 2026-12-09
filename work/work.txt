@@ -2,3 +2,4 @@
 
 Format: `WORK-ID | status | title | record | requirements | evidence`
 
+WORK-000001 | completed | Phase 0 architecture and feasibility proposal | completed/WORK-000001-phase-0-architecture-and-feasibility-pro.md | MER-GOV-001, MER-GOV-003, MER-GOV-004 | VER-000001

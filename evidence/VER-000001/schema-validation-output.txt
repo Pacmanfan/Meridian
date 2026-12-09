@@ -1,0 +1,17 @@
+PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5)
+schema exit=0
+41 tables, 151 partitions
+NOTICE:  check 1 ok: one ticker cannot belong to two securities at once
+NOTICE:  check 2 ok: ABC resolves to the delisted security in 2010 and its successor in 2020
+NOTICE:  check 3 ok: reference intervals can be retired and replaced, not edited or deleted
+NOTICE:  check 4 ok: event rows reject UPDATE, DELETE and TRUNCATE
+NOTICE:  check 5 ok: re-ingesting an identical record does not create a second event
+NOTICE:  check 6 ok: as-of 03-02 sees the original (4), as-of 03-05 the correction (5), as-of before publication nothing
+NOTICE:  check 7 ok: a query pinned at an earlier system time ignores rows recorded later
+NOTICE:  check 8 ok: restated bars are new versions in the right partition; invalid and in-place changes are rejected
+NOTICE:  check 9 ok: no self-granted permission; audit rows cannot be removed
+NOTICE:  check 10 ok: idempotent submission, queue claim and outbox insert work
+SCHEMA SMOKE TEST: all 10 checks passed
+smoke exit=0
+7ab377e7c872bc7fc34cc9ebf9d49a1e5906962220f2bd770bd34f536a34dda4  initial-schema.sql
+b71c65650328893048a695655da470813e58ace69fed7142fc1659a43907f1c6  schema-smoke-test.sql

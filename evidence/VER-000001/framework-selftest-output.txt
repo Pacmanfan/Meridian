@@ -1,0 +1,9 @@
+# Development-control system self-tests on the final tree of WORK-000001
+# command: python3 -m unittest discover -s scripts/tests
+
+ERROR: test_the_event_stream_sends_a_snapshot_and_again_when_a_message_arrives (test_agent_coordination.WebPanel.test_the_event_stream_sends_a_snapshot_and_again_when_a_message_arrives)
+Ran 378 tests in 253.445s
+FAILED (errors=1, skipped=5)
+
+# re-run of the one erroring test alone, three times: OK, OK, OK
+# earlier run before the fix (docs/architecture/README.md replaced): FAILED (failures=14, errors=1); the 35 tests of the affected modules passed on a clean checkout of 619998b

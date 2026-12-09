@@ -1,0 +1,179 @@
+{
+ "run_id": "20261208T231245-3902907",
+ "runner_version": 2,
+ "started_at": "2026-12-09T04:12:45.643231+00:00",
+ "wall_seconds": 0.1,
+ "tier": "t2",
+ "scope": "affected",
+ "changes_from": "request 2026-12-08-the-first-task-is-to-produce-a-req-chat-20261208-001.md",
+ "changed": [
+  "docs/architecture/01-architecture-overview.md",
+  "docs/architecture/02-data-architecture.md",
+  "docs/architecture/03-data-providers.md",
+  "docs/architecture/04-research-engine.md",
+  "docs/architecture/05-ai-architecture.md",
+  "docs/architecture/06-interfaces.md",
+  "docs/architecture/07-automation-and-events.md",
+  "docs/architecture/08-trading-and-risk.md",
+  "docs/architecture/09-web-application.md",
+  "docs/architecture/10-roadmap-and-testing.md",
+  "docs/architecture/11-risks-and-decisions.md",
+  "docs/architecture/README.md",
+  "docs/architecture/schema/initial-schema.sql",
+  "docs/architecture/schema/schema-smoke-test.sql",
+  "docs/requirements/platform.md",
+  "docs/requirements/project-specification.md",
+  "docs/requirements/requirements.txt",
+  "requests/inbox/2026-12-08-the-first-task-is-to-produce-a-req-chat-20261208-001.json",
+  "requests/inbox/2026-12-08-the-first-task-is-to-produce-a-req-chat-20261208-001.md",
+  "requests/processing/2026-12-08-the-first-task-is-to-produce-a-req-chat-20261208-001.json",
+  "requests/processing/2026-12-08-the-first-task-is-to-produce-a-req-chat-20261208-001.md",
+  "work/active/WORK-000001-phase-0-architecture-and-feasibility-pro.md",
+  "work/work.txt"
+ ],
+ "unmapped": [],
+ "head": "619998b0eb378af13797f5d7c439b57023a0c339",
+ "describe": "619998b",
+ "provenance": {
+  "dirty": true,
+  "dirty_paths": 3,
+  "diff_sha256": "ab977613ee48f9d604f03b54675d51194df7240362c35c37f07103b8d6a9d93c",
+  "python": "3.12.3",
+  "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+  "git": "git version 2.43.0",
+  "manifest_sha256": "5d300824ee592bf4da0e93a1343c02ac758f689500a24d2471de3236501dbca4",
+  "config_sha256": "2fe4bac6c821eb8ce5aeae83d135485de3ee567fcf635221f879de8718cb8686",
+  "build_system": "none"
+ },
+ "build_dir": "/home/dev/Meridian/build/debug",
+ "jobs": 8,
+ "host": "dev",
+ "request": "2026-12-08-the-first-task-is-to-produce-a-req-chat-20261208-001.md",
+ "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+ "request_code_paths": [],
+ "allow_stale": false,
+ "classification": "PASS",
+ "warnings": [
+  "--build: build.system is 'none' in devsys.json; nothing was built"
+ ],
+ "groups": [
+  {
+   "suite": "devsys",
+   "group": "structure",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.06482305331155658,
+   "wall": 0.06482305331155658,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/devsys.py verify-structure",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "drift",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11470902105793357,
+   "wall": 0.11470902105793357,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/drift_detect.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "doc_integrity",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.11643875995650887,
+   "wall": 0.11643875995650887,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/doc_integrity.py",
+   "status": "PASS"
+  },
+  {
+   "suite": "audits",
+   "group": "invariants",
+   "shards": 1,
+   "statuses": [
+    "PASS"
+   ],
+   "seconds": 0.06514818593859673,
+   "wall": 0.06514818593859673,
+   "cases": 0,
+   "failed": [],
+   "flaky": [],
+   "expected": [],
+   "detail": [],
+   "reasons": [
+    "t0 (always)"
+   ],
+   "command": "python3 scripts/invariant_check.py",
+   "status": "PASS"
+  }
+ ],
+ "jobs_detail": [
+  {
+   "label": "devsys/structure",
+   "status": "PASS",
+   "seconds": 0.06,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Meridian/tmp/tr/45-3902907/001/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/drift",
+   "status": "PASS",
+   "seconds": 0.11,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Meridian/tmp/tr/45-3902907/003/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/doc_integrity",
+   "status": "PASS",
+   "seconds": 0.12,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Meridian/tmp/tr/45-3902907/004/output.log",
+   "cases": []
+  },
+  {
+   "label": "audits/invariants",
+   "status": "PASS",
+   "seconds": 0.07,
+   "rc": 0,
+   "detail": "",
+   "log": "/home/dev/Meridian/tmp/tr/45-3902907/002/output.log",
+   "cases": []
+  }
+ ]
+}

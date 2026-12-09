@@ -1,0 +1,115 @@
+{
+  "request_id": "REQ-CHAT-20261208-001",
+  "source": "chat",
+  "type": "DOCUMENTATION",
+  "priority": "NORMAL",
+  "created": "2026-12-08T22:39:32-05:00",
+  "created_utc": "2026-12-09T03:39:32+00:00",
+  "id_date": "2026-12-08",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "The first task is to produce a detailed architecture and feasibility proposal. Conduct the necessary technical and provider research.",
+  "file": "requests/inbox/2026-12-08-the-first-task-is-to-produce-a-req-chat-20261208-001.md",
+  "attachments": [
+    "docs/requirements/project-specification.md"
+  ],
+  "context": "The chat message was the complete 'MERIDIAN \u2014 Master Project Architecture & Development Specification' (Parts I-XVII, sections 1-45), pasted with no other words. The statement above quotes section 45 of it verbatim; section 45 lists the 27 items the proposal must contain and Phase 0 (Part XIV) lists the deliverables. The full text is stored verbatim in the attachment. A shorter first draft of the specification was pasted a few minutes earlier and is superseded by the master specification. Constraints stated in the specification: no large-scale data acquisition and no live-trading implementation in Phase 0; do not begin building the entire application before the proposal is reviewed; identify the decisions that require user approval.",
+  "text_sha256": "88265b00c71a4c6f41d93f431b90d98e268c2ab5d3b5139d4abd04f3aa1f3e4e",
+  "classification": {
+    "proposed_type": "DOCUMENTATION",
+    "proposed_source": "override",
+    "normalized_type": "DOCUMENTATION",
+    "heuristic_type": "INVESTIGATION",
+    "final_type": "DOCUMENTATION",
+    "confidence": "medium",
+    "validation": "PASS",
+    "classifier_reason": "override DOCUMENTATION accepted (text alone suggests INVESTIGATION: request statement is framed as investigation: feasibility, research)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "INVESTIGATION",
+        "where": "head",
+        "phrase": "feasibility",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The first task is to produce a detailed architecture and feasibility proposal."
+      },
+      {
+        "category": "INVESTIGATION",
+        "where": "head",
+        "phrase": "research",
+        "strength": "strong",
+        "note": "",
+        "sentence": "Conduct the necessary technical and provider research."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 2,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 2,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000001"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-09T04:33:41.998934+00:00",
+    "by": "agent-dev-20261208223941-320244",
+    "gates": [
+      {
+        "work": "WORK-000001",
+        "at": "2026-12-09T04:33:34.984564+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "test_runs": [
+          "20261208T231245-3902907"
+        ]
+      }
+    ]
+  }
+}

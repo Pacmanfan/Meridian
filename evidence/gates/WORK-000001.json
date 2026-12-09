@@ -1,0 +1,26 @@
+{
+ "work": "WORK-000001",
+ "runs": [
+  {
+   "at": "2026-12-09T04:33:34.984564+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000001",
+   "request": "2026-12-08-the-first-task-is-to-produce-a-req-chat-20261208-001.md",
+   "request_id": "REQ-CHAT-20261208-001",
+   "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "request_code_paths": [],
+   "test_runs": [
+    "20261208T231245-3902907"
+   ],
+   "evidence": [
+    "VER-000001"
+   ],
+   "head": "619998b0eb378af13797f5d7c439b57023a0c339",
+   "agent_id": "agent-dev-20261208223941-320244",
+   "fails": [],
+   "warns": [],
+   "passes": 14
+  }
+ ]
+}
