@@ -18,6 +18,7 @@ content records a new observation of the same blob.
 from __future__ import annotations
 
 import fcntl
+import gzip
 import hashlib
 import json
 import os
@@ -29,7 +30,7 @@ from meridian.platform.clock import Clock, iso_utc
 from meridian.platform.config import ensure_private_dir, write_private_file
 from meridian.platform.crypto import EnvelopeCipher
 
-ARCHIVE_FORMAT = 1
+ARCHIVE_FORMAT = 1  # entries without "compressed" predate compression and are uncompressed
 
 
 @dataclass(frozen=True)
@@ -50,16 +51,24 @@ class ArchiveEntry:
     validation_status: str
     subject_ref: str | None = None
     sequence: int = 0
+    compressed: bool = False
 
     def to_dict(self) -> dict:
         return asdict(self)
 
 
 class RawArchive:
-    def __init__(self, root: Path, clock: Clock, cipher: EnvelopeCipher | None = None) -> None:
+    def __init__(self, root: Path, clock: Clock, cipher: EnvelopeCipher | None = None,
+                 compress: bool = False) -> None:
+        """``compress`` stores new payloads gzip-compressed (public data: JSON
+        shrinks about tenfold). The content address is always that of the
+        payload as received, so compression does not change identity."""
+        if compress and cipher is not None:
+            raise ValueError("an archive is either encrypted or compressed")
         self.root = root
         self._clock = clock
         self._cipher = cipher
+        self._compress = compress
 
     @property
     def encrypted(self) -> bool:
@@ -82,8 +91,8 @@ class RawArchive:
             return self._cipher.keyed_hash("content-address", payload)
         return hashlib.sha256(payload).hexdigest()
 
-    def _blob_path(self, dataset: str, address: str) -> Path:
-        suffix = ".json.enc" if self._cipher is not None else ".json"
+    def _blob_path(self, dataset: str, address: str, compressed: bool = False) -> Path:
+        suffix = ".json.enc" if self._cipher is not None else ".json.gz" if compressed else ".json"
         return self.root / dataset / address[:2] / f"{address}{suffix}"
 
     def entries(self, dataset: str | None = None) -> list[dict]:
@@ -110,9 +119,14 @@ class RawArchive:
                         and existing.get("sequence", 0) == sequence):
                     return ArchiveEntry(**existing), False
             address = self._address(payload)
-            blob = self._blob_path(dataset, address)
+            blob = self._blob_path(dataset, address, self._compress)
             if not blob.exists():
-                data = payload if self._cipher is None else self._cipher.encrypt(payload, address.encode())
+                if self._cipher is not None:
+                    data = self._cipher.encrypt(payload, address.encode())
+                elif self._compress:
+                    data = gzip.compress(payload, compresslevel=6, mtime=0)
+                else:
+                    data = payload
                 write_private_file(blob, data)
             entry = ArchiveEntry(
                 format=ARCHIVE_FORMAT, job_id=job_id, provider=provider, environment=environment,
@@ -120,7 +134,7 @@ class RawArchive:
                 retrieved_at=iso_utc(self._clock.now()), address=address, size=len(payload),
                 encrypted=self._cipher is not None, licence_id=licence.licence_id,
                 permissions=licence.snapshot(), validation_status=validation_status,
-                subject_ref=subject_ref, sequence=sequence)
+                subject_ref=subject_ref, sequence=sequence, compressed=self._compress)
             fd = os.open(self._manifest, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
             try:
                 os.write(fd, (json.dumps(entry.to_dict(), sort_keys=True) + "\n").encode())
@@ -133,10 +147,11 @@ class RawArchive:
             os.close(lock_fd)
 
     def read(self, entry: dict) -> bytes:
-        data = self._blob_path(entry["dataset"], entry["address"]).read_bytes()
-        if self._cipher is None:
-            return data
-        return self._cipher.decrypt(data, entry["address"].encode())
+        compressed = bool(entry.get("compressed"))
+        data = self._blob_path(entry["dataset"], entry["address"], compressed).read_bytes()
+        if self._cipher is not None:
+            return self._cipher.decrypt(data, entry["address"].encode())
+        return gzip.decompress(data) if compressed else data
 
     def write_document(self, name: str, document: dict) -> Path:
         body = json.dumps(document, indent=1, sort_keys=True, default=str).encode()

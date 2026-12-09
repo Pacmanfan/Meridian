@@ -8,10 +8,12 @@ redactor. Exit status: 0 success, 1 failure, 3 the E*TRADE sign-in is needed.
 from __future__ import annotations
 
 import argparse
+import getpass
 import json
 import logging
 import sys
 import webbrowser
+from datetime import date
 
 from meridian.data.service import AcquisitionService
 from meridian.platform.redaction import REDACTOR, install_log_redaction
@@ -34,6 +36,50 @@ def _print(data: object, as_json: bool) -> None:
 def _env_arg(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--env", default="sandbox", choices=("sandbox", "production"),
                         help="E*TRADE environment (default: sandbox)")
+
+
+def _cot_args(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--report", default="legacy", choices=("legacy", "disaggregated", "tff", "cit"))
+    parser.add_argument("--variant", default="futures_only", choices=("futures_only", "combined"))
+
+
+def _job_exit(job: dict) -> int:
+    return 0 if job["status"] == "succeeded" else EXIT_FAILURE
+
+
+def _show_series(result: dict | None, as_json: bool) -> int:
+    if result is None:
+        print("No such series stored; run `meridian bls pull` first.")
+        return EXIT_FAILURE
+    if as_json:
+        _print(result, True)
+        return 0
+    print(f"{result['source_series_id']}  {result.get('title') or ''}  [{result.get('units') or ''}]")
+    for row in result["observations"]:
+        value = row["value"] if row["value"] is not None else row["value_marker"]
+        revised = f"  ({row['versions']} versions)" if row["versions"] > 1 else ""
+        print(f"  {row['period_code']:<10} {value!s:>12}   seen {row['observed_at']:%Y-%m-%d}{revised}")
+    return 0
+
+
+def _show_cot(rows: list[dict], as_json: bool) -> int:
+    if not rows:
+        print("Nothing stored for that market; see `meridian cftc markets`.")
+        return EXIT_FAILURE
+    if as_json:
+        _print(rows, True)
+        return 0
+    print(rows[0]["market_and_exchange_names"])
+    header = "".join(f"{c['category'] + ' long':>25}{c['category'] + ' short':>25}" for c in rows[0]["headline"])
+    print(f"  {'as of':<11}{'open interest':>15}{header}   released (est.)")
+    for r in rows:
+        cells = "".join(f"{_n(c['long']):>25}{_n(c['short']):>25}" for c in r["headline"])
+        print(f"  {r['report_date']!s:<11}{_n(r['open_interest']):>15}{cells}   {r['available_at']:%Y-%m-%d %H:%M}Z")
+    return 0
+
+
+def _n(value) -> str:
+    return "-" if value is None else f"{int(value):,}" if float(value).is_integer() else str(value)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -69,6 +115,57 @@ def build_parser() -> argparse.ArgumentParser:
     p = acq.add_parser("resume")
     p.add_argument("--provider")
     acq.add_parser("status")
+
+    cf = sub.add_parser("cftc", help="CFTC Commitments of Traders (public)").add_subparsers(
+        dest="action", required=True)
+    p = cf.add_parser("pull", help="fetch reports and store what is new (default: since the latest stored "
+                                   "report, else the last --weeks)")
+    _cot_args(p)
+    p.add_argument("--since", type=date.fromisoformat, help="first report date, YYYY-MM-DD")
+    p.add_argument("--weeks", type=int, default=52)
+    p = cf.add_parser("markets", help="stored contract markets, optionally filtered by name")
+    _cot_args(p)
+    p.add_argument("--search")
+    p = cf.add_parser("show", help="recent reports of one contract market")
+    _cot_args(p)
+    p.add_argument("code", help="CFTC contract market code, e.g. 088691 (gold)")
+    p.add_argument("--limit", type=int, default=12)
+
+    bl = sub.add_parser("bls", help="Bureau of Labor Statistics (public)").add_subparsers(
+        dest="action", required=True)
+    p = bl.add_parser("pull", help="fetch series (default: Meridian's starter set) and store what is new")
+    p.add_argument("--series", nargs="+")
+    p.add_argument("--start-year", type=int)
+    p.add_argument("--end-year", type=int)
+    p = bl.add_parser("show", help="stored observations of one series")
+    p.add_argument("series")
+    p.add_argument("--limit", type=int, default=24)
+
+    of = sub.add_parser("openfigi", help="OpenFIGI ticker to FIGI mapping (public)").add_subparsers(
+        dest="action", required=True)
+    p = of.add_parser("map", help="look up tickers and store the answers")
+    p.add_argument("tickers", nargs="+")
+    p.add_argument("--exchange", default="US", help="OpenFIGI exchange code (default US: composite)")
+    p = of.add_parser("show", help="the latest stored answer for a ticker")
+    p.add_argument("ticker")
+    p.add_argument("--exchange", default="US")
+
+    keys = sub.add_parser("keys", help="data-provider keys in the desktop keyring").add_subparsers(
+        dest="action", required=True)
+    keys.add_parser("list", help="which provider keys are stored (never their values)")
+    p = keys.add_parser("set", help="store a provider key; it is read from a hidden prompt or standard input, "
+                                    "never from the command line")
+    p.add_argument("provider")
+    p.add_argument("item", nargs="?", default="api_key")
+
+    terms = sub.add_parser("terms", help="provider terms that bind by use").add_subparsers(
+        dest="action", required=True)
+    terms.add_parser("show", help="which providers' terms bind by use, and whether you accepted them")
+    p = terms.add_parser("accept", help="record that YOU accept a provider's terms (read them first)")
+    p.add_argument("provider")
+
+    data = sub.add_parser("data", help="what the database holds").add_subparsers(dest="action", required=True)
+    data.add_parser("summary", help="row counts and date ranges of the stored public data")
 
     et = sub.add_parser("etrade", help="E*TRADE (read-only)").add_subparsers(dest="action", required=True)
     p = et.add_parser("check", help="check the consumer key with E*TRADE (reads no account)")
@@ -178,6 +275,44 @@ def run(args, service: AcquisitionService) -> int:
         elif args.action == "resume":
             service.resume(args.provider)
         _print(service.pause_status(), args.json)
+    elif args.command == "cftc":
+        if args.action == "pull":
+            job = service.cot_pull(args.report, args.variant, args.since, args.weeks)
+            _print(job, True)
+            return _job_exit(job)
+        if args.action == "markets":
+            _print(service.cot_markets(args.report, args.variant, args.search), True)
+        elif args.action == "show":
+            return _show_cot(service.cot_history(args.code, args.report, args.variant, args.limit), args.json)
+    elif args.command == "bls":
+        if args.action == "pull":
+            job = service.bls_pull(args.series, args.start_year, args.end_year)
+            _print(job, True)
+            return _job_exit(job)
+        return _show_series(service.bls_series(args.series, args.limit), args.json)
+    elif args.command == "openfigi":
+        if args.action == "map":
+            job = service.figi_map(args.tickers, args.exchange)
+            _print(job, True)
+            return _job_exit(job)
+        rows = service.figi_show(args.ticker, args.exchange)
+        if not rows:
+            print("No answer stored for that ticker; run `meridian openfigi map` first.")
+            return EXIT_FAILURE
+        _print(rows, True)
+    elif args.command == "keys":
+        if args.action == "list":
+            _print(service.key_status(), args.json)
+        else:
+            value = getpass.getpass(f"{args.provider} {args.item} (input hidden): ")
+            _print(service.set_key(args.provider, args.item, value), args.json)
+    elif args.command == "terms":
+        if args.action == "show":
+            _print(service.terms_status(), True)
+        else:
+            _print(service.accept_terms(args.provider), True)
+    elif args.command == "data":
+        _print(service.data_summary(), args.json)
     elif args.command == "etrade":
         if args.action == "check":
             _print(service.validate_credentials("etrade", args.env), args.json)

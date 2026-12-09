@@ -1,0 +1,105 @@
+{
+  "request_id": "REQ-CHAT-20261209-003",
+  "source": "chat",
+  "type": "FEATURE",
+  "priority": "NORMAL",
+  "created": "2026-12-09T12:19:40-05:00",
+  "created_utc": "2026-12-09T17:19:40+00:00",
+  "id_date": "2026-12-09",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "I aprrove A-1. A-2 examine my disk space and make a reasonable goal size. I will do A-3 and one when I get back. Dod everything you can possibly do while I'm out",
+  "file": "requests/inbox/2026-12-09-i-aprrove-a-1-a-2-examine-my-d-req-chat-20261209-003.md",
+  "attachments": [],
+  "context": "Scope of this request: Stage 2 of the data-acquisition specification (section 17), the public sources that need no account or key from the user: CFTC Commitments of Traders (public reporting API, public domain), BLS (Public Data API v1 without registration; v2 when the user supplies a key under A-3) and OpenFIGI (mapping API without a key). Adapters, licence registry entries from the published terms, normalized storage in the PostgreSQL database approved under A-1, and a small live pilot within the disk budget of A-2. SEC EDGAR waits for A-4 (contact for the User-Agent); FRED/ALFRED, BEA and FINRA wait for keys or accounts (A-3).",
+  "text_sha256": "b24a995e0501a2b544a293cf03b40ad1703bce02dcb722366ba521f06782547b",
+  "classification": {
+    "proposed_type": "FEATURE",
+    "proposed_source": "override",
+    "normalized_type": "FEATURE",
+    "heuristic_type": "INVESTIGATION",
+    "final_type": "FEATURE",
+    "confidence": "medium",
+    "validation": "PASS",
+    "classifier_reason": "override FEATURE accepted (text alone suggests INVESTIGATION: request statement is framed as investigation: examine)",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "INVESTIGATION",
+        "where": "head",
+        "phrase": "examine",
+        "strength": "strong",
+        "note": "",
+        "sentence": "A-2 examine my disk space and make a reasonable goal size."
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 0,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 1,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 0,
+        "body": 0
+      }
+    },
+    "evidence_total": 1,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000005"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-09T17:41:31.197657+00:00",
+    "by": "agent-dev-20261208223941-320244",
+    "gates": [
+      {
+        "work": "WORK-000005",
+        "at": "2026-12-09T17:41:20.518719+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "972056d4a943361df9e29440072a043028b8f9e7b4b1cb0994f0a031a69366d9",
+        "test_runs": [
+          "20261209T124016-2597206"
+        ]
+      }
+    ]
+  }
+}

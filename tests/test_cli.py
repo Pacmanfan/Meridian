@@ -6,7 +6,7 @@ import json
 import unittest
 
 from meridian.interfaces.cli.main import EXIT_SIGN_IN, main
-from tests.fakes import ACCOUNT_ID, SENSITIVE, Harness
+from tests.fakes import ACCOUNT_ID, SENSITIVE, Harness, response
 
 
 class CliTest(unittest.TestCase):
@@ -95,6 +95,104 @@ class CliTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("not a valid symbol", err)
         self.assert_clean(err)
+
+
+
+
+class PublicSourceCliTest(unittest.TestCase):
+    """cftc, bls, openfigi, terms and data commands (ADR-000206)."""
+
+    def setUp(self):
+        import tempfile
+        from pathlib import Path
+
+        from meridian.data.service import AcquisitionService
+        from meridian.platform.config import Settings
+        from meridian.platform.secrets import MemorySecretStore
+        from meridian.platform.storage import StorageBudget
+        from tests.fakes import FakeClock, FakeTransport, FakeWarehouse
+        from tests.test_public_sources import COT_PATH, bls_answer, cot_row
+
+        self._tmp = tempfile.TemporaryDirectory()
+        self.transport = FakeTransport()
+        self.transport.add(COT_PATH, response(200, [cot_row("2026-12-01", "001602")]))
+        self.transport.add(r"/publicAPI/v1/timeseries/data/", response(200, bls_answer()))
+        self.transport.add(r"/v3/mapping", response(200, [{"warning": "No identifier found."}]))
+        self.service = AcquisitionService(Settings(Path(self._tmp.name)), MemorySecretStore(), self.transport,
+                                          FakeClock(), budget=StorageBudget(10 ** 15, 0),
+                                          warehouse=FakeWarehouse())
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def run_cli(self, *argv):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = main(list(argv), service=self.service)
+        return code, out.getvalue(), err.getvalue()
+
+    def test_cot(self):
+        code, out, err = self.run_cli("cftc", "pull", "--weeks", "4")
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(json.loads(out)["counters"]["rows_added"], 1)
+        code, out, err = self.run_cli("cftc", "show", "001602")
+        self.assertEqual(code, 0, err)
+        self.assertIn("WHEAT-SRW", out)
+        self.assertIn("483,359", out)
+        self.assertIn("non-commercial long", out)
+        self.assertIn("133,438", out)
+        self.assertIn("2026-12-04 20:30Z", out)
+        code, out, _ = self.run_cli("cftc", "show", "999999")
+        self.assertEqual(code, 1)
+        code, out, _ = self.run_cli("cftc", "markets", "--search", "wheat")
+        self.assertIn("001602", out)
+
+    def test_bls_needs_the_users_acceptance(self):
+        code, out, _ = self.run_cli("bls", "pull", "--series", "LNS14000000")
+        self.assertEqual(code, 1)
+        self.assertIn("meridian terms accept bls", out)
+        code, out, _ = self.run_cli("terms", "show")
+        self.assertEqual(json.loads(out)[0]["accepted"], None)
+        self.assertEqual(self.run_cli("terms", "accept", "bls")[0], 0)
+        code, out, err = self.run_cli("bls", "pull", "--series", "LNS14000000")
+        self.assertEqual(code, 0, out + err)
+        code, out, err = self.run_cli("bls", "show", "LNS14000000")
+        self.assertEqual(code, 0, err)
+        self.assertIn("2026-M10", out)
+        self.assertEqual(self.run_cli("bls", "show", "NOSUCH1")[0], 1)
+        self.assertEqual(self.run_cli("terms", "accept", "cftc")[0], 1)
+
+    def test_keys_are_read_hidden_and_never_shown(self):
+        from unittest import mock
+
+        from meridian.platform.secrets import SecretRef
+
+        key = "0123456789abcdef0123456789abcdef"
+        with mock.patch("meridian.interfaces.cli.main.getpass.getpass", return_value=key + "\n") as prompt:
+            code, out, err = self.run_cli("keys", "set", "bls")
+        self.assertEqual(code, 0, err)
+        self.assertIn("input hidden", prompt.call_args.args[0])
+        self.assertEqual(self.service.secrets.get(SecretRef("bls", "production", "api_key")), key)
+        code, out, err = self.run_cli("--json", "keys", "list")
+        listed = {(k["provider"], k["item"]): k["stored"] for k in json.loads(out)}
+        self.assertTrue(listed[("bls", "api_key")])
+        self.assertFalse(listed[("openfigi", "api_key")])
+        self.assertNotIn(key, out + err)
+        with mock.patch("meridian.interfaces.cli.main.getpass.getpass", return_value="x"):
+            self.assertEqual(self.run_cli("keys", "set", "etrade", "consumer_key")[0], 1)
+        with mock.patch("meridian.interfaces.cli.main.getpass.getpass", return_value="   "):
+            self.assertEqual(self.run_cli("keys", "set", "openfigi")[0], 1)
+
+    def test_openfigi_and_summary(self):
+        code, out, err = self.run_cli("openfigi", "map", "NOPE")
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(json.loads(out)["counters"]["not_found"], 1)
+        code, out, _ = self.run_cli("openfigi", "show", "NOPE")
+        self.assertIn("No identifier found.", out)
+        self.assertEqual(self.run_cli("openfigi", "show", "IBM")[0], 1)
+        self.assertEqual(self.run_cli("openfigi", "map", "US0378331005")[0], 1)
+        code, out, _ = self.run_cli("--json", "data", "summary")
+        self.assertEqual(json.loads(out)["figi_rows"], 1)
 
 
 if __name__ == "__main__":

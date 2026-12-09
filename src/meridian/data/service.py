@@ -9,9 +9,15 @@ from __future__ import annotations
 
 import json
 import time
+from datetime import date
 
 from meridian.data.provider import ProviderAdapter
+from meridian.data.providers.bls.adapter import BlsAdapter
+from meridian.data.providers.cftc.adapter import CftcAdapter
 from meridian.data.providers.etrade.adapter import EtradeAdapter
+from meridian.data.providers.openfigi.adapter import OpenFigiAdapter
+from meridian.data.public import PublicContext
+from meridian.data.warehouse import PostgresWarehouse, Warehouse
 from meridian.platform.clock import Clock, SystemClock, iso_utc
 from meridian.platform.config import Settings
 from meridian.platform.config import write_private_file
@@ -22,12 +28,21 @@ from meridian.platform.dbserver import DatabaseServer
 from meridian.platform.http import Transport, UrllibTransport
 from meridian.platform.jobs import JobStore
 from meridian.platform.ratelimit import RateLimiter
-from meridian.platform.secrets import SecretStore, default_secret_store
+from meridian.platform.secrets import SecretRef, SecretStore, default_secret_store
 from meridian.platform.storage import StorageBudget, StorageReport, directory_bytes, free_bytes
 
 
 class UnknownProvider(LookupError):
     pass
+
+
+# Provider keys the user can store with `meridian keys set` (desktop keyring, environment "production").
+# BLS and OpenFIGI are read today; the others are the names their adapters will read (Stage 2-4, A-3).
+PROVIDER_KEYS = {
+    "bls": ("api_key",), "openfigi": ("api_key",), "fred": ("api_key",), "bea": ("api_key",),
+    "tiingo": ("api_key",), "alpaca": ("key_id", "secret_key"), "alphavantage": ("api_key",),
+    "finra": ("client_id", "client_secret"),
+}
 
 
 class UnsupportedOperation(LookupError):
@@ -38,7 +53,7 @@ class AcquisitionService:
     def __init__(self, settings: Settings | None = None, secrets: SecretStore | None = None,
                  transport: Transport | None = None, clock: Clock | None = None,
                  database: Database | None = None, db_server: DatabaseServer | None = None,
-                 budget: StorageBudget | None = None) -> None:
+                 budget: StorageBudget | None = None, warehouse: Warehouse | None = None) -> None:
         self.settings = settings or Settings.from_env()
         self.clock = clock or SystemClock()
         self.secrets = secrets if secrets is not None else default_secret_store()
@@ -49,10 +64,20 @@ class AcquisitionService:
         self.limiter = RateLimiter(self.settings.state_dir, self.clock, self.control)
         self.jobs = JobStore(self.settings.jobs_dir, self.clock)
         transport = transport or UrllibTransport()
+        self._warehouse = warehouse
+        public = self._public_context = PublicContext(self.settings, self.secrets, transport, self.clock, self.limiter, self.control,
+                               self.jobs, self.warehouse, lambda: self.storage_report().require_room())
         self._adapters: dict[str, ProviderAdapter] = {
             "etrade": EtradeAdapter(self.settings, self.secrets, transport, self.clock,
                                     self.limiter, self.control, self.jobs),
+            "cftc": CftcAdapter(public),
+            "bls": BlsAdapter(public),
+            "openfigi": OpenFigiAdapter(public),
         }
+
+    def warehouse(self) -> Warehouse:
+        """The normalized-data store (PostgreSQL, application role)."""
+        return self._warehouse if self._warehouse is not None else PostgresWarehouse(self.database)
 
     # -- registry ----------------------------------------------------------------
 
@@ -127,6 +152,75 @@ class AcquisitionService:
 
     def get_quotes(self, provider: str, environment: str, symbols: list[str]) -> dict:
         return self._broker(provider).quotes(environment, symbols)
+
+    # -- public sources (Stage 2, ADR-000206) ------------------------------------------------
+
+    def _public(self, provider: str, kind: type):
+        adapter = self._adapter(provider)
+        if not isinstance(adapter, kind):
+            raise UnsupportedOperation(f"{provider} does not offer this operation")
+        return adapter
+
+    def cot_pull(self, report_type: str = "legacy", variant: str = "futures_only", since: date | None = None,
+                 weeks: int = 52) -> dict:
+        return self._public("cftc", CftcAdapter).pull(report_type, variant, since, weeks).to_dict()
+
+    def cot_markets(self, report_type: str = "legacy", variant: str = "futures_only",
+                    search: str | None = None) -> list[dict]:
+        return self._public("cftc", CftcAdapter).markets(report_type, variant, search)
+
+    def cot_history(self, code: str, report_type: str = "legacy", variant: str = "futures_only",
+                    limit: int = 12) -> list[dict]:
+        return self._public("cftc", CftcAdapter).history(report_type, variant, code, limit)
+
+    def bls_pull(self, series_ids: list[str] | None = None, start_year: int | None = None,
+                 end_year: int | None = None) -> dict:
+        return self._public("bls", BlsAdapter).pull(series_ids, start_year, end_year).to_dict()
+
+    def bls_series(self, series_id: str, limit: int = 24) -> dict | None:
+        return self._public("bls", BlsAdapter).series(series_id, limit)
+
+    def figi_map(self, tickers: list[str], exch_code: str = "US") -> dict:
+        return self._public("openfigi", OpenFigiAdapter).map(tickers, exch_code).to_dict()
+
+    def figi_show(self, ticker: str, exch_code: str = "US") -> list[dict]:
+        return self._public("openfigi", OpenFigiAdapter).show(ticker, exch_code)
+
+    def data_summary(self) -> dict:
+        return self.warehouse().summary()
+
+    def key_status(self) -> list[dict]:
+        """Which provider keys are stored (never their values)."""
+        return [{"provider": provider, "item": item,
+                 "stored": bool(self.secrets.get(SecretRef(provider, "production", item)))}
+                for provider, items in PROVIDER_KEYS.items() for item in items]
+
+    def set_key(self, provider: str, item: str, value: str) -> dict:
+        """Store a provider key in the secret store; the value is never returned."""
+        if item not in PROVIDER_KEYS.get(provider, ()):
+            raise UnsupportedOperation(f"unknown key {provider}/{item}; known: "
+                                       + ", ".join(f"{p}/{i}" for p, items in PROVIDER_KEYS.items() for i in items))
+        value = value.strip()
+        if not value or any(c.isspace() for c in value) or len(value) > 512:
+            raise ValueError("the key is empty, contains spaces or is too long")
+        self.secrets.set(SecretRef(provider, "production", item), value)
+        return {"provider": provider, "item": item, "stored": True}
+
+    def terms_status(self) -> list[dict]:
+        """Providers whose terms bind by use, and whether the user accepted them."""
+        accepted = self._public_context.acceptances()
+        return [{"provider": provider, "licence_id": licence.licence_id, "terms_url": licence.terms_url,
+                 "accepted": accepted.get(licence.licence_id)}
+                for provider, adapter in self._adapters.items()
+                for licence in getattr(adapter, "binding_terms", ())]
+
+    def accept_terms(self, provider: str) -> list[dict]:
+        """Record that the user accepts a provider's binding terms. Only the user
+        runs this (the `meridian terms accept` command)."""
+        licences = getattr(self._adapter(provider), "binding_terms", ())
+        if not licences:
+            raise UnsupportedOperation(f"{provider} has no terms that bind by use to accept")
+        return [self._public_context.accept_terms(licence) for licence in licences]
 
     # -- storage -------------------------------------------------------------------------
 

@@ -6,8 +6,12 @@ the acquisition foundation and a read-only E*TRADE integration
 ([ADR-000204](../decisions/ADR-000204-etrade-read-only-integration-and-acquisition-foundation.md),
 requirements [MER-ACQ-001..013](../requirements/data-acquisition.md)). The PostgreSQL database
 runs with the initial schema, and acquisition is held to a disk budget
-([ADR-000205](../decisions/ADR-000205-postgresql-database-and-disk-budget.md), MER-DATA-012, MER-ACQ-014). No other source is integrated yet, and no
-historical data has been acquired.
+([ADR-000205](../decisions/ADR-000205-postgresql-database-and-disk-budget.md), MER-DATA-012, MER-ACQ-014). Of the
+public sources (stage 2), the three that need no account are built: CFTC Commitments of Traders,
+BLS and OpenFIGI ([ADR-000206](../decisions/ADR-000206-keyless-public-sources-and-the-warehouse.md),
+MER-ACQ-015..019). The last 52 weeks of the three main COT reports are loaded; BLS waits for the
+user's acceptance of its terms; FRED is not built because its terms prohibit storing its data
+(A-7).
 
 ## 12.1 What exists
 
@@ -23,11 +27,16 @@ historical data has been acquired.
 | Jobs | `meridian.platform.jobs` | Opaque job ids (`acq_…`), status, counters, redacted errors; interrupted jobs recognised |
 | Licences | `meridian.data.licensing` | Allowed / Prohibited / Conditional / Unknown per use; Unknown is never Allowed |
 | Raw archive | `meridian.data.archive` | Content-addressed responses with a provenance manifest; idempotent; encrypted areas |
-| Service | `meridian.data.service` | The one entry point for interfaces: providers, status, licences, pause, jobs, sign-in, snapshots, quotes |
+| Service | `meridian.data.service` | The one entry point for interfaces: providers, status, licences, pause, jobs, sign-in, snapshots, quotes, public-source pulls, provider keys, binding terms |
+| Public sources | `meridian.data.public` | What public-source adapters share: environment `production`, the job frame, compressed raw archive, the check for terms that bind by use |
+| Warehouse | `meridian.data.warehouse` | Normalized public data in PostgreSQL (migration 0003): append-only, unchanged rows skipped, revisions kept, `observed_at` and `available_at` with its basis |
+| CFTC | `meridian.data.providers.cftc` | Commitments of Traders, all report types, anonymous ([README](../../src/meridian/data/providers/cftc/README.md)) |
+| BLS | `meridian.data.providers.bls` | BLS time series, API v1 without a key or v2 with one ([README](../../src/meridian/data/providers/bls/README.md)) |
+| OpenFIGI | `meridian.data.providers.openfigi` | Ticker to FIGI mapping, dated snapshots, no CUSIP/ISIN ([README](../../src/meridian/data/providers/openfigi/README.md)) |
 | E*TRADE | `meridian.data.providers.etrade` | OAuth 1.0a, read-only guard, session lifecycle, account snapshot, quotes ([README](../../src/meridian/data/providers/etrade/README.md)) |
 | Database | `meridian.platform.database`, `meridian.platform.dbserver`, `meridian.migrations` | PostgreSQL 18 in a container on 127.0.0.1:55432; owner and application roles; Alembic migrations; `meridian db up / status / migrate / stop` |
 | Disk budget | `meridian.platform.storage` | 50 GiB for the data directory and the database server, 75 GiB free-space floor; checked before acquisitions; `meridian storage` |
-| Command line | `meridian.interfaces.cli` | `meridian …` commands over the service |
+| Command line | `meridian.interfaces.cli` | `meridian …` commands over the service, including `cftc`, `bls`, `openfigi`, `data summary`, `keys list / set` (hidden prompt) and `terms show / accept` |
 
 Data directory layout:
 
@@ -36,12 +45,14 @@ Data directory layout:
 ├── state/ratelimit/<scope>.json         shared rate-limit ledgers
 ├── state/control/paused-*.json          pause flags
 ├── state/providers/etrade-<env>-*.json  provider health, session times, history progress
+├── state/terms-accepted.json            terms the user accepted (`meridian terms accept`)
+├── state/database-size.json             last measured database size
 ├── jobs/acq_<id>.json                   job records
 ├── broker/etrade/<env>/                 E*TRADE account data, encrypted, apart from market data
 │   ├── manifest.jsonl                   one provenance line per archived response
 │   ├── <dataset>/<aa>/<address>.json.enc
 │   └── documents/snapshot-<job>.json.enc   normalized snapshot
-└── archive/<provider>/<env>/            market and reference data (none yet)
+└── archive/<provider>/production/      public data: manifest.jsonl, <dataset>/<aa>/<address>.json.gz
 ```
 
 ## 12.2 Departures from the Phase 0 plan
@@ -90,7 +101,7 @@ when a live request has been made, parsed, stored and verified.
 |---|---|---|
 | 1 Foundation | Done in this slice (registry, rate limiter, jobs, provenance, licences, credentials) | — |
 | 5 E*TRADE | Done and verified on the sandbox; production waits for E*TRADE's key approval | Sign in to production once approved |
-| 2 Public sources | SEC EDGAR (bulk archives first), FRED/ALFRED, BLS, BEA, FINRA, OpenFIGI, CFTC | Decisions A-3, A-4 below (A-1, A-2 decided) |
+| 2 Public sources | **Built:** CFTC COT (52 weeks loaded), BLS, OpenFIGI ([ADR-000206](../decisions/ADR-000206-keyless-public-sources-and-the-warehouse.md)). **Waiting:** SEC EDGAR (bulk archives first), BEA, FINRA, FRED/ALFRED | BLS: accept its terms (A-5); SEC: A-4; BEA and FINRA: A-3; FRED: A-7 |
 | 3 Equity prices | Tiingo, Alpaca (IEX labelled as IEX) | Free accounts and keys (A-3) |
 | 4 Estimates and analysts | Alpha Vantage consensus snapshots; Finnhub, FMP, Nasdaq Data Link review | Free accounts (A-3); licence review before archiving (A-5) |
 | 6 Historical acquisition | Backfills under conservative budgets, coverage matrix from measured results | — (A-1, A-2 decided) |
@@ -102,10 +113,11 @@ when a live request has been made, parsed, stored and verified.
 |---|---|---|
 | A-1 | Approve D-01 (Python over one PostgreSQL database) and start the database | **Decided 2026-12-09: approved; the database runs** ([ADR-000205](../decisions/ADR-000205-postgresql-database-and-disk-budget.md)) |
 | A-2 | Disk budget and location for the raw archive | **Decided 2026-12-09** on the user's instruction to set a reasonable size: 50 GiB for everything Meridian stores, a 75 GiB free-space floor, on the workstation's disk ([ADR-000205](../decisions/ADR-000205-postgresql-database-and-disk-budget.md)); backups wait for a second device (D-12) |
-| A-3 | Create free accounts and obtain keys for FRED, BLS, BEA, OpenFIGI, Tiingo, Alpaca and Alpha Vantage | The specification forbids creating accounts or accepting terms on the user's behalf |
+| A-3 | Create free accounts and obtain keys for BEA, Tiingo, Alpaca and Alpha Vantage, a FINRA API account, and FRED if A-7 allows; optional keys for BLS (version 2: 500 queries a day instead of 25) and OpenFIGI (10 times the rate). Store each with `meridian keys set <provider> [item]` | The specification forbids creating accounts or accepting terms on the user's behalf |
 | A-4 | The contact name and e-mail address to declare in the SEC `User-Agent` | SEC's access policy asks automated clients to identify themselves; this sends personal data to the SEC |
-| A-5 | Review each free provider's terms before large-scale archiving (MER-GOV-003) | Retention, model training and AI use are Unknown until reviewed |
+| A-5 | Review each free provider's terms before large-scale archiving (MER-GOV-003). The agent's reading for CFTC, BLS and OpenFIGI is in each licence entry (`meridian licences`); BLS's terms bind by use, so BLS runs only after `meridian terms accept bls` | Retention, model training and AI use are Unknown until reviewed |
 | A-6 | Whether to keep E*TRADE quote data once its market data terms are known | Quotes are not archived while retention is Unknown |
+| A-7 | FRED/ALFRED: ask the St. Louis Fed for written consent to keep a local archive, take the series from their original publishers instead (BLS now; BEA, the Treasury and the Federal Reserve Board later), or use FRED for display only | FRED's terms (fred.stlouisfed.org/legal) prohibit "storing, caching, or archiving any portion of the FRED® Services or FRED® Content" and its use to train machine-learning models ([ADR-000206](../decisions/ADR-000206-keyless-public-sources-and-the-warehouse.md)) |
 
 ## 12.6 Open questions
 

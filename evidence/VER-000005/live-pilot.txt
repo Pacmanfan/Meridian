@@ -1,0 +1,49 @@
+Live pilot of the keyless public sources (REQ-CHAT-20261209-003, ADR-000206), 2026-12-09.
+Run on the workstation against the live Meridian database (PostgreSQL 18.7, 127.0.0.1:55432)
+with the installed command `meridian` (project environment). No credentials were involved:
+CFTC and OpenFIGI were used anonymously. BLS was NOT called: its terms bind by use and the
+user has not accepted them (MER-ACQ-019).
+
+1. Migration
+   meridian db migrate                      -> from 0002 to 0003
+   meridian db status                       -> revision 0003, head 0003, up_to_date true
+
+2. CFTC Commitments of Traders, 52 weeks, futures only (first load)
+   legacy         10 requests  18,508 rows  report dates 2025-12-16..2026-12-01  retries 0  throttled 0  validation: no issues
+   disaggregated   7 requests  13,972 rows  same dates                            retries 0  throttled 0  validation: no issues
+   tff             3 requests   4,536 rows  same dates                            retries 0  throttled 0  validation: no issues
+   Finding: the release estimate (first Friday, 15:30 ET) put the 2026-11-24 report on
+   2026-11-27, but the CFTC released it on Monday 2026-11-30 (Thanksgiving). An estimate earlier
+   than the real release is a look-ahead risk, so the rule was changed to three business days
+   after the report date skipping federal holidays (matches all six holiday-delayed 2026
+   releases: Jan 5, Jun 22, Jul 6, Nov 16, Nov 30, Dec 28) and the release estimate was added to
+   the COT content hash. The 0003 tables held only these pilot rows (macro and FIGI tables
+   empty); they were removed by `downgrade 0002` + `migrate` (the tested migration path) and the
+   data reloaded:
+
+3. CFTC reload with the corrected rule
+   legacy        job acq_a8ad7bded20749ac98040d7421cbefeb  10 requests  18,508 rows  validation valid
+   disaggregated job acq_6584e1ea5b1e45cd911e143278d191cf   7 requests  13,972 rows  validation valid
+   tff           job acq_5169a718fd5c45219ea77d40febc75b6   3 requests   4,536 rows  validation valid
+   rerun (legacy, incremental): since 2026-12-02, 1 request, 0 rows received, 0 rows added
+   meridian cftc show 088691 (gold): 2026-11-24 report shown as released 2026-11-30 20:30Z (est.)
+   meridian cftc show 13874+ --report tff: S&P 500 Consolidated, dealer / asset manager /
+     leveraged funds columns, open interest 2,130,421 on 2026-12-01
+   Contract market codes: always 6 characters, [0-9A-Z+] (codes such as 13874+ exist).
+
+4. OpenFIGI, anonymous
+   job acq_faaa972517b643cc9c2be4e60fc66d65: IBM AAPL MSFT SPY BRK.B ZZZZQX, 1 request,
+     found 4, not found 2 (BRK.B, ZZZZQX: "No identifier found.")
+     IBM  BBG000BLNNH6 / share class BBG001S5S399   AAPL BBG000B9XRY4 / BBG001S5N8V8
+     MSFT BBG000BPH459 / BBG001S5TD05               SPY  BBG000BDTBL9 / BBG001S72SM3 (ETP)
+   job acq_df15d7127e8f49428f87e38dc2c589b2: BRK/B BF/B, 1 request, found 2
+     BRK/B BBG000DWG505 / BBG001S90346 "BERKSHIRE HATHAWAY INC-CL B"
+   Finding: Bloomberg writes share classes with a slash; the adapter now adds that hint when a
+   dotted ticker is not found (it does not rewrite the user's input).
+
+5. Totals after the pilot
+   meridian data summary: series 0, observations 0, cot_rows 37,016, cot_markets 451,
+     cot_first 2025-12-16, cot_last 2026-12-01, figi_rows 8
+   meridian storage: state ok, used 0.3 GiB of the 50 GiB budget (raw archive 16.8 MB
+     compressed for 21 CFTC pages + 2 OpenFIGI answers; database server 0.33 GB incl. WAL),
+     free disk 151.4 GiB against the 75 GiB floor

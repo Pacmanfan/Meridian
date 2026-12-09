@@ -26,8 +26,9 @@ PostgreSQL schemas are used as namespaces that match the code packages:
 | `sec` | Principals, permission grants, API keys, audit log | 0.5 | Yes |
 | `ops` | Jobs, event outbox, consumer positions, dead letters; later workflows and schedules | 0.5 | Jobs and outbox |
 | `ingest` | Providers, datasets, reviewed licence terms, ingestion runs, raw-object index, data-quality findings | 1 | Yes |
-| `ref` | Security master, exchanges, trading sessions, classifications, research firms and analysts, rating vocabulary, universes | 1 | Yes |
-| `mkt` | Daily bars as traded | 1 | Yes |
+| `ref` | Security master, exchanges, trading sessions, classifications, research firms and analysts, rating vocabulary, universes; dated FIGI answers (`figi_observation`) | 1 | Yes; `figi_observation` in migration 0003 |
+| `mkt` | Daily bars as traded; CFTC Commitments of Traders (`cot_report`) | 1 | Yes; `cot_report` in migration 0003 |
+| `macro` | Economic time series and their observations, every revision kept | 1 | Migration 0003 ([ADR-000206](../decisions/ADR-000206-keyless-public-sources-and-the-warehouse.md)) |
 | `evt` | Information events and consensus snapshots | 1 | Yes |
 | `research` | Questions, hypotheses, dataset snapshots, experiments, links | 2 | Yes |
 | `model`, `strategy` | Model versions, training runs, predictions and outcomes; strategy versions, promotions | 3 | No — [4. Research engine](04-research-engine.md) |
@@ -35,7 +36,9 @@ PostgreSQL schemas are used as namespaces that match the code packages:
 | `trade` | Proposals, approvals, order intents, orders, fills, ledger, lots, reconciliation, risk limits | 5 | No — [8. Trading and risk](08-trading-and-risk.md) |
 
 The initial DDL is 41 tables, two of them partitioned by year. It stops at Phase 2 on purpose: a
-table whose service does not exist yet would be designed against guesses (MER-GOV-005).
+table whose service does not exist yet would be designed against guesses (MER-GOV-005). Later
+tables arrive as migrations with the service that writes them: migration 0003 adds four for the
+public sources.
 
 ## 2.3 The time model
 

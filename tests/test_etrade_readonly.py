@@ -70,12 +70,22 @@ class ReadOnlyGuardTest(unittest.TestCase):
         self.assertEqual(offenders, [])
 
     def test_only_get_requests_are_built(self):
+        """E*TRADE code builds GET requests only. Elsewhere a non-GET request is
+        allowed only for a public source's documented read-only query endpoint
+        (BLS time-series queries and OpenFIGI mapping are POSTs that change nothing)."""
+        query_posts = {"meridian/data/providers/bls/adapter.py", "meridian/data/providers/openfigi/adapter.py"}
         offenders = []
         for path in SRC.rglob("*.py"):
+            name = str(path.relative_to(SRC))
             for match in re.finditer(r'HttpRequest\(\s*"(\w+)"', path.read_text()):
-                if match.group(1) != "GET":
-                    offenders.append(f"{path.name}: {match.group(1)}")
+                method = match.group(1)
+                if method == "GET" or (method == "POST" and name in query_posts):
+                    continue
+                offenders.append(f"{name}: {method}")
         self.assertEqual(offenders, [])
+        etrade = SRC / "meridian" / "data" / "providers" / "etrade"
+        self.assertFalse([p.name for p in etrade.rglob("*.py")
+                          if re.search(r'HttpRequest\(\s*"(?!GET")', p.read_text())])
 
 
 if __name__ == "__main__":

@@ -1,0 +1,50 @@
+{
+ "work": "WORK-000005",
+ "runs": [
+  {
+   "at": "2026-12-09T17:41:20.518719+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000005",
+   "request": "2026-12-09-i-aprrove-a-1-a-2-examine-my-d-req-chat-20261209-003.md",
+   "request_id": "REQ-CHAT-20261209-003",
+   "request_fingerprint": "972056d4a943361df9e29440072a043028b8f9e7b4b1cb0994f0a031a69366d9",
+   "request_code_paths": [
+    "pyproject.toml",
+    "scripts/test_manifest.json",
+    "src/meridian/data/archive.py",
+    "src/meridian/data/providers/bls/__init__.py",
+    "src/meridian/data/providers/bls/adapter.py",
+    "src/meridian/data/providers/cftc/__init__.py",
+    "src/meridian/data/providers/cftc/adapter.py",
+    "src/meridian/data/providers/openfigi/__init__.py",
+    "src/meridian/data/providers/openfigi/adapter.py",
+    "src/meridian/data/public.py",
+    "src/meridian/data/service.py",
+    "src/meridian/data/warehouse.py",
+    "src/meridian/interfaces/cli/main.py",
+    "src/meridian/migrations/versions/0003_public_sources.py",
+    "src/meridian/migrations/versions/0003_public_sources.sql",
+    "tests/dbtest_database.py",
+    "tests/dbtest_warehouse.py",
+    "tests/fakes.py",
+    "tests/test_cli.py",
+    "tests/test_crypto_archive.py",
+    "tests/test_etrade_readonly.py",
+    "tests/test_etrade_snapshot.py",
+    "tests/test_public_sources.py"
+   ],
+   "test_runs": [
+    "20261209T124016-2597206"
+   ],
+   "evidence": [
+    "VER-000005"
+   ],
+   "head": "7a121a89a92c542e38f599863577c453ac758724",
+   "agent_id": "agent-dev-20261208223941-320244",
+   "fails": [],
+   "warns": [],
+   "passes": 14
+  }
+ ]
+}

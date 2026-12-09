@@ -34,9 +34,23 @@ only adapter so far ([ADR-000204](../decisions/ADR-000204-etrade-read-only-integ
 | MER-ACQ-013 | The test suite runs without network access or real credentials against simulated providers; live checks use the sandbox; the production account is never used to test order submission. | §16 | implemented | `tests/` (all simulated) |
 | MER-ACQ-014 | Meridian's disk use — its data directory and its database server — is held to a configurable budget, and acquisition also stops while the free space of the filesystem holding the data is at or below a configurable floor. An acquisition that would exceed either does not start; usage against both is reported. | §8, A-2 | implemented (50 GiB budget, 75 GiB floor) | `tests/test_storage_budget.py` |
 
+## Public sources (Stage 2)
+
+Sources that need no account, decided in
+[ADR-000206](../decisions/ADR-000206-keyless-public-sources-and-the-warehouse.md).
+
+| ID | Requirement | Spec | Status | Verification |
+|---|---|---|---|---|
+| MER-ACQ-015 | Normalized public data is kept in the database append-only. Fetching unchanged content again adds nothing; a changed value — a revision, including a change back to an earlier value — is added as a new row. Every row records when Meridian observed it (`observed_at`), when it was available to the public (`available_at`) and on what basis that time rests (`published`, `estimated` or `observed`), the content address of the raw answer it came from and its job. Raw answers of public sources are archived gzip-compressed. | §5, §6C, §7, §10 | implemented (CFTC, BLS, OpenFIGI) | `tests/dbtest_warehouse.py`, `tests/test_public_sources.py` |
+| MER-ACQ-016 | CFTC Commitments of Traders: the legacy, disaggregated, traders-in-financial-futures and supplemental (CIT) reports, futures-only and combined, are fetched anonymously from the CFTC's public reporting service in pages, from the day after the latest stored report (or a configurable number of weeks back), at most one request every two seconds and 1000 a day. Positions are stored as numbers under the CFTC's field names; the release time is estimated as the first Friday after the report date at 15:30 US Eastern and marked `estimated`. | §3 (CFTC), §7 | implemented | `tests/test_public_sources.py`, live pilot (evidence of REQ-CHAT-20261209-003) |
+| MER-ACQ-017 | BLS time series: version 2 of the Public Data API with the user's registration key from the secret store when there is one, else version 1; requests are split at each version's series and year limits and paced at half the published rates. Missing values keep the marker BLS sent, footnotes are kept, averaged periods (M13, Q05, S03) are not stored, and the availability time is when Meridian observed the value. The registration key never appears in a stored record, job or output. | §3 (BLS), §7 | implemented (not yet run live: MER-ACQ-019) | `tests/test_public_sources.py` |
+| MER-ACQ-018 | OpenFIGI: exchange tickers are mapped to FIGIs (instrument, composite, share class) anonymously or with the user's key, in batches of the allowed size. Answers, including "not found", are stored as dated snapshots, not as security-master facts. CUSIP and ISIN values — recognised by their check digits — are refused before any request. | §3 (OpenFIGI) | implemented | `tests/test_public_sources.py`, `tests/dbtest_warehouse.py`, live pilot (evidence of REQ-CHAT-20261209-003) |
+| MER-ACQ-019 | A provider whose terms say that using the service is acceptance of an agreement is sent no request until the user has recorded their acceptance (`meridian terms accept <provider>`, kept with the terms address and date). Meridian never records an acceptance by itself, and a provider without such terms needs none. | §2, §12 | implemented (BLS) | `tests/test_public_sources.py`, `tests/test_cli.py` |
+
 ## Not yet implemented
 
-The remaining binding statements of the specification — the other sources of section 3, analyst
+The remaining binding statements of the specification — the other sources of section 3 (SEC, FRED,
+BEA, FINRA and the price and estimates providers), analyst
 and consensus collection (sections 4 and 11), historical backfill and coverage reporting
 (section 7), deletion lineage (section 9), cross-source checks (section 10), the dashboard
 (section 13) and the REST and MCP operations (section 14) — become requirements here when their

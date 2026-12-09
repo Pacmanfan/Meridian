@@ -199,7 +199,13 @@ class SnapshotTest(unittest.TestCase):
         self.assertEqual(len(self.h.transport.requests), 2)
 
     def test_provider_description(self):
-        (etrade,) = self.service.list_providers()
+        providers = {p["provider_id"]: p for p in self.service.list_providers()}
+        self.assertEqual(set(providers), {"etrade", "cftc", "bls", "openfigi"})
+        etrade = providers["etrade"]
+        for provider in providers.values():  # one shape for every provider
+            self.assertEqual(set(provider["rate_limit"]), {"scope", "basis", "min_interval_seconds",
+                                                           "max_concurrent", "windows"})
+        self.assertEqual(providers["cftc"]["rate_limit"]["windows"], [{"limit": 1000, "seconds": 86400.0}])
         self.assertEqual(etrade["provider_id"], "etrade")
         self.assertEqual(etrade["rate_limit"]["min_interval_seconds"], 2.0)
         self.assertEqual(etrade["rate_limit"]["max_concurrent"], 1)
