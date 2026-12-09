@@ -1,0 +1,105 @@
+{
+  "request_id": "REQ-CHAT-20261209-006",
+  "source": "chat",
+  "type": "BUG",
+  "priority": "NORMAL",
+  "created": "2026-12-09T13:37:07-05:00",
+  "created_utc": "2026-12-09T18:37:07+00:00",
+  "id_date": "2026-12-09",
+  "timezone": "EST (UTC-05:00)",
+  "status": "completed",
+  "original_text": "The user ran: meridian keys set sec; meridian terms accept sec; meridian sec pull AAPL MSFT (follow-up: duplicate ADR-000207 row left in the decision manifest by the commit of REQ-CHAT-20261209-005)",
+  "file": "requests/inbox/2026-12-09-the-user-ran-meridian-keys-set-req-chat-20261209-006.md",
+  "attachments": [],
+  "context": "Follow-up of REQ-CHAT-20261209-005: commit_request.py merged its amended ADR-000207 row in docs/decisions/decisions.txt as an added line, so HEAD b442aad holds two ADR-000207 rows (the superseded one saying 'never too early'). Remove the superseded row; the working tree already has the single amended row.",
+  "text_sha256": "410a255afad05a53fa1f3f4867850b272727b67b38dc1671db590dddfe7a3143",
+  "classification": {
+    "proposed_type": "BUG",
+    "proposed_source": "override",
+    "normalized_type": "BUG",
+    "heuristic_type": "BUG",
+    "final_type": "BUG",
+    "confidence": "medium",
+    "validation": "PASS",
+    "classifier_reason": "request statement is framed as bug: duplicate",
+    "correction_reason": null,
+    "normalization_note": null,
+    "evidence": [
+      {
+        "category": "BUG",
+        "where": "head",
+        "phrase": "duplicate",
+        "strength": "strong",
+        "note": "",
+        "sentence": "The user ran: meridian keys set sec; meridian terms accept sec; meridian sec pull AAPL MSFT (follow-up: duplicate ADR-000207 row left in the decision manifest by the commit of REQ-CHAT-20261209-005)"
+      }
+    ],
+    "scores": {
+      "FEATURE": {
+        "head": 0,
+        "body": 0
+      },
+      "BUG": {
+        "head": 1,
+        "body": 0
+      },
+      "CRASH": {
+        "head": 0,
+        "body": 0
+      },
+      "REGRESSION": {
+        "head": 0,
+        "body": 0
+      },
+      "PERFORMANCE": {
+        "head": 0,
+        "body": 0
+      },
+      "REFACTOR": {
+        "head": 0,
+        "body": 0
+      },
+      "BUILD": {
+        "head": 0,
+        "body": 0
+      },
+      "DOCUMENTATION": {
+        "head": 0,
+        "body": 0
+      },
+      "INVESTIGATION": {
+        "head": 0,
+        "body": 0
+      },
+      "PROCESS-CHANGE": {
+        "head": 1,
+        "body": 0
+      }
+    },
+    "evidence_total": 2,
+    "validator": "scripts/request_classification.py"
+  },
+  "links": {
+    "work": [
+      "WORK-000008"
+    ]
+  },
+  "commits": [],
+  "resolution": {
+    "from": "processing",
+    "to": "completed",
+    "at": "2026-12-09T18:37:23.562074+00:00",
+    "by": "agent-dev-20261208223941-320244",
+    "gates": [
+      {
+        "work": "WORK-000008",
+        "at": "2026-12-09T18:37:23.382240+00:00",
+        "verdict": "PASS",
+        "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "test_runs": [
+          "20261209T133713-2751703"
+        ]
+      }
+    ]
+  }
+}

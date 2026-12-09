@@ -1,0 +1,26 @@
+{
+ "work": "WORK-000008",
+ "runs": [
+  {
+   "at": "2026-12-09T18:37:23.382240+00:00",
+   "verdict": "PASS",
+   "gate_version": 3,
+   "work": "WORK-000008",
+   "request": "2026-12-09-the-user-ran-meridian-keys-set-req-chat-20261209-006.md",
+   "request_id": "REQ-CHAT-20261209-006",
+   "request_fingerprint": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "request_code_paths": [],
+   "test_runs": [
+    "20261209T133713-2751703"
+   ],
+   "evidence": [
+    "VER-000008"
+   ],
+   "head": "b442aad42a51d2d246957ac9a1b27d90280054e7",
+   "agent_id": "agent-dev-20261208223941-320244",
+   "fails": [],
+   "warns": [],
+   "passes": 15
+  }
+ ]
+}

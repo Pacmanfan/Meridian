@@ -9,3 +9,4 @@ WORK-000004 | completed | PostgreSQL database (D-01 approved) and the disk budge
 WORK-000005 | completed | Keyless public sources: CFTC COT, BLS, OpenFIGI and the warehouse | completed/WORK-000005-keyless-public-sources-cftc-cot-bls-open.md | MER-ACQ-015, MER-ACQ-016, MER-ACQ-017, MER-ACQ-018, MER-ACQ-019 | VER-000005
 WORK-000006 | completed | SEC EDGAR company data: filings and XBRL facts, point in time | completed/WORK-000006-sec-edgar-company-data-filings-and-xbrl.md | MER-ACQ-020, MER-ACQ-019 | VER-000006
 WORK-000007 | completed | SEC and BLS verified live; estimated SEC availability is not a guaranteed bound | completed/WORK-000007-sec-and-bls-verified-live-estimated-sec.md | MER-ACQ-020, MER-ACQ-017 | VER-000007
+WORK-000008 | completed | Remove the duplicate ADR-000207 row from the decision manifest | completed/WORK-000008-remove-the-duplicate-adr-000207-row-from.md | MER-ACQ-020 | VER-000008
